@@ -9,11 +9,23 @@ const meta = {
   "io.modelcontextprotocol/clientCapabilities": {},
 };
 
-type ToolResult = {
-  result?: { content: { type: string; text: string }[]; structuredContent?: { greeting?: string } };
+// The parts of an MCP reply that these tests read.
+type McpReply = {
+  result?: {
+    isError?: boolean;
+    content?: { type: string; text: string }[];
+    structuredContent?: Record<string, string>;
+    tools?: {
+      name: string;
+      description?: string;
+      inputSchema: { required?: string[] };
+      annotations?: { readOnlyHint?: boolean };
+    }[];
+  };
 };
 
-async function callTool(id: number, name: string, args: Record<string, unknown>): Promise<ToolResult> {
+// Sends one MCP request to the Worker, the same way Claude or ChatGPT would.
+async function mcpRequest(id: number, method: string, params: Record<string, unknown>, toolName?: string): Promise<McpReply> {
   const response = await exports.default.fetch("http://localhost/mcp", {
     method: "POST",
     headers: {
@@ -22,13 +34,17 @@ async function callTool(id: number, name: string, args: Record<string, unknown>)
       "content-type": "application/json",
       accept: "application/json, text/event-stream",
       "mcp-protocol-version": "2026-07-28",
-      "mcp-method": "tools/call",
-      "mcp-name": name,
+      "mcp-method": method,
+      ...(toolName ? { "mcp-name": toolName } : {}),
     },
-    body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args, _meta: meta } }),
+    body: JSON.stringify({ jsonrpc: "2.0", id, method, params: { ...params, _meta: meta } }),
   });
   if (response.status !== 200) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
-  return (await response.json()) as ToolResult;
+  return (await response.json()) as McpReply;
+}
+
+function callTool(id: number, name: string, args: Record<string, unknown>): Promise<McpReply> {
+  return mcpRequest(id, "tools/call", { name, arguments: args }, name);
 }
 
 describe("stateless MCP server", () => {
@@ -47,12 +63,50 @@ describe("stateless MCP server", () => {
       }
     });
   });
+});
+
+describe("tools", () => {
+  it("lists exactly greet and get_time, read-only, with descriptions", async () => {
+    const body = await mcpRequest(1, "tools/list", {});
+    const tools = body.result?.tools ?? [];
+
+    expect(tools.map((t) => t.name).sort()).toEqual(["get_time", "greet"]);
+    for (const tool of tools) {
+      expect(tool.description?.length).toBeGreaterThan(20);
+      expect(tool.annotations?.readOnlyHint).toBe(true);
+    }
+    // greet needs a name; get_time's time zone is optional.
+    expect(tools.find((t) => t.name === "greet")?.inputSchema.required).toEqual(["name"]);
+    expect(tools.find((t) => t.name === "get_time")?.inputSchema.required ?? []).toEqual([]);
+  });
+
+  it("refuses an empty name instead of greeting nobody", async () => {
+    const body = await callTool(2, "greet", { name: "   " });
+    expect(body.result?.isError).toBe(true);
+  });
+
+  it("gives the time in UTC when no time zone is passed", async () => {
+    const body = await callTool(3, "get_time", {});
+    expect(body.result?.isError).toBeUndefined();
+    expect(body.result?.structuredContent?.timezone).toBe("UTC");
+  });
+
+  it("gives the time in the time zone that was asked for", async () => {
+    const body = await callTool(4, "get_time", { timezone: "Asia/Karachi" });
+    expect(body.result?.structuredContent?.timezone).toBe("Asia/Karachi");
+    expect(body.result?.content?.[0]?.text).toContain("Asia/Karachi");
+  });
 
   it("returns a clear error for an unknown time zone", async () => {
-    const body = (await callTool(99, "get_time", { timezone: "Mars/Base" })) as {
-      result?: { isError?: boolean; content: { text: string }[] };
-    };
+    const body = await callTool(5, "get_time", { timezone: "Mars/Base" });
     expect(body.result?.isError).toBe(true);
-    expect(body.result?.content[0]?.text).toContain("not a valid IANA time zone");
+    expect(body.result?.content?.[0]?.text).toContain("not a valid IANA time zone");
+  });
+});
+
+describe("other paths", () => {
+  it("returns 404 for a path that is not / or /mcp", async () => {
+    const response = await exports.default.fetch("http://localhost/something-else");
+    expect(response.status).toBe(404);
   });
 });
