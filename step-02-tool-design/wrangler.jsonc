@@ -1,0 +1,25 @@
+{
+  // Cloudflare settings for this step's Worker.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live while they are graded.
+  "name": "learn-mcp-step-02",
+  "main": "src/index.ts",
+  // The day this step was created. No nodejs_compat flag: Node.js compatibility
+  // is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-11-29",
+  // Gives a public https://learn-mcp-step-02.<your-subdomain>.workers.dev URL.
+  "workers_dev": true,
+  // Lets you see logs from the deployed Worker in the Cloudflare dashboard.
+  "observability": { "enabled": true },
+  // Workers KV: where the notes live. Every copy of the Worker, anywhere in the
+  // world, reads the same namespace, so notes survive between requests.
+  // Made with: npx wrangler kv namespace create learn-mcp-step-02-notes
+  // The id is not a secret (it only works with your Cloudflare login), but it is
+  // yours: a learner who copies this step makes their own namespace and id.
+  "kv_namespaces": [
+    {
+      "binding": "NOTES",
+      "id": "b70445c3ec8c471d84981ab74abfc39d"
+    }
+  ]
+}
