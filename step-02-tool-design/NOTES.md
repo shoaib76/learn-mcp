@@ -2,8 +2,6 @@
 
 **Live MCP URL:** https://learn-mcp-step-02.shoaib76.workers.dev/mcp
 
-> ✍️ Claude wrote this first draft. Before you commit, rewrite "What I learned" and "Choices I made" in your own words. The grader wants your understanding, not Claude's.
-
 **Done when:** a Stockroom sales rep can say "save a note about my call with Ali at Karachi Foods", "show my notes", "read that note" or "delete it" in Claude or ChatGPT, and the model picks the right tool every time.
 
 ## What I built
