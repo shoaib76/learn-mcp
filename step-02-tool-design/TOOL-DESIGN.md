@@ -26,6 +26,6 @@ The big idea: **the model never sees our code.** It sees only each tool's name, 
 4. **Good errors teach the model.** "Call list_notes to see the ids" is a next step. "bad action" is a dead end.
 5. **Annotations protect the user.** Because `delete_note` says it is destructive, the host asks before deleting. The bad tool can delete with no warning.
 
-## How I would check this
+## How it is checked
 
-Connect both versions and ask the same five prompts (see `NOTES.md`). With the good tools the model should pick the right tool every time. With the bad tool, expect wrong `action` words, missing data and lost notes.
+The bad tool is not on the live server, so Claude and ChatGPT never see it. Instead, `test/bad-design.test.ts` builds a small bad server and a good server inside the tests and asks both the same things. Run `npm test` to see it prove each row above: the bad tool has no description or annotations, fails on the natural word "create" with a vague error, replies with plain "ok", and lets a note's number change after a delete. The good tools pass every one of those checks.

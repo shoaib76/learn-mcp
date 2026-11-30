@@ -28,7 +28,8 @@ I also wrote a deliberately bad tool (`src/bad-example/bad-notes-tool.ts`, never
 | `src/notes.ts` | All the KV reading and writing: create, get, list (with pages), delete. |
 | `src/bad-example/bad-notes-tool.ts` | The bad example. Not used by the server. |
 | `TOOL-DESIGN.md` | Bad vs good, side by side, and why the good tools get called correctly. |
-| `test/notes.test.ts` | 17 tests (see "What I checked"). |
+| `test/notes.test.ts` | 17 tests of the four notes tools (see "What I checked"). |
+| `test/bad-design.test.ts` | 7 tests comparing the bad tool with the good tools. |
 | `wrangler.jsonc` | Worker name `learn-mcp-step-02` and the `NOTES` KV binding. |
 
 ## Why memory would fail
@@ -101,7 +102,7 @@ Try each in Claude and in ChatGPT, one after another in the same chat. The tool 
 ## What I checked
 
 - `npm run typecheck`: no errors
-- `npm test`: 17 tests passed. They check the tool list and annotations, required fields and the `kind` list, a full create, get, list, delete cycle, the default kind, not-found errors for get and delete, four kinds of bad input, a bad id, a too-big limit, a bad cursor, walking every page, 20 notes created at the same time without mixing up, and a 404 for unknown paths.
+- `npm test`: 24 tests passed. 7 of them (`test/bad-design.test.ts`) put the bad tool and the good tools side by side and prove the problems in `TOOL-DESIGN.md`: no description or annotations, a vague error for the word "create", text-only replies, and numbers that shift after a delete. The other 17 check the tool list and annotations, required fields and the `kind` list, a full create, get, list, delete cycle, the default kind, not-found errors for get and delete, four kinds of bad input, a bad id, a too-big limit, a bad cursor, walking every page, 20 notes created at the same time without mixing up, and a 404 for unknown paths.
 - Live (29 Nov 2026), deployed to `learn-mcp-step-02.shoaib76.workers.dev`:
   - **Claude** (`claude.png`): `create_note` twice, `list_notes` showed both, `delete_note` removed "Wants price list on Friday", and `list_notes` then showed only the other note.
   - **ChatGPT** (`chatgpt.png`): `create_note` saved a call note and a task with follow-up date 2026-12-04, `list_notes` showed both, and for "Delete the note" it asked which one first. It asked me to approve the delete (the `destructiveHint` at work), deleted "Call Ali at Karachi Food", and `list_notes` confirmed one note was left.
