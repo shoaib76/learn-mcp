@@ -1,0 +1,42 @@
+{
+  // Cloudflare settings for this step's Worker.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live while they are graded.
+  "name": "learn-mcp-step-04",
+  "main": "src/index.ts",
+  // The day this step was created. No nodejs_compat flag: Node.js compatibility
+  // is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-11-30",
+  // Gives a public https://learn-mcp-step-04.<your-subdomain>.workers.dev URL.
+  "workers_dev": true,
+  // Lets you see logs from the deployed Worker in the Cloudflare dashboard.
+  "observability": { "enabled": true },
+  // The Worker's public address. Better Auth uses it to build sign-in links,
+  // and tokens are made for "<this address>/mcp". Not a secret.
+  // For `npm run dev`, .dev.vars sets it to http://localhost:8787 instead.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-04.shoaib76.workers.dev"
+  },
+  // Workers KV: where the notes live, one key per note, named
+  // org:<orgId>:user:<userId>:note:<noteId>.
+  // Made with: npx wrangler kv namespace create learn-mcp-step-04-notes
+  "kv_namespaces": [
+    {
+      "binding": "NOTES",
+      "id": "fa9b688f270046afb14bf0f0392b5fd8"
+    }
+  ],
+  // Cloudflare D1: auth data only (users, sessions, companies, members, OAuth clients).
+  // Made with: npx wrangler d1 create learn-mcp-step-04-auth
+  // Tables come from migrations/ (npm run db:migrate:local and db:migrate:remote).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-04-auth",
+      "database_id": "c25490c3-d18a-4149-9cb7-a556e291b173",
+      "migrations_dir": "migrations"
+    }
+  ]
+  // BETTER_AUTH_SECRET is a secret, so it is NOT here: it lives in .dev.vars
+  // on your computer and in `wrangler secret put BETTER_AUTH_SECRET` on Cloudflare.
+}
