@@ -1,9 +1,9 @@
 import { requireMcpAuth } from "@better-auth/mcp";
 import { createMcpHandler } from "agents/mcp/server";
 import { env } from "cloudflare:workers";
-import { AUTH_BASE_PATH, CONSENT_PATH, createAuth, SELECT_COMPANY_PATH, SIGN_IN_PATH } from "./auth";
+import { AUTH_BASE_PATH, CONSENT_PATH, createAuth, SELECT_COMPANY_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from "./auth";
 import { identityFrom, resolveIdentity, toAuthInfo } from "./identity";
-import { consentPage, selectCompanyPage, signInPage } from "./pages";
+import { consentPage, selectCompanyPage, signInPage, signUpPage } from "./pages";
 import { createServer } from "./server";
 
 // Created ONCE, when the Worker starts. Neither object keeps request data:
@@ -61,6 +61,7 @@ export default {
     // The sign-in flow's pages. GET only: the forms talk to /api/auth with fetch().
     if (request.method === "GET") {
       if (url.pathname === SIGN_IN_PATH) return signInPage();
+      if (url.pathname === SIGN_UP_PATH) return signUpPage();
       if (url.pathname === SELECT_COMPANY_PATH) return selectCompanyPage();
       if (url.pathname === CONSENT_PATH) return consentPage();
     }

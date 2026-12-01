@@ -26,6 +26,7 @@ export const ORG_CLAIM = "org_id";
 
 /** Pages this Worker serves for the sign-in flow (see pages.ts). */
 export const SIGN_IN_PATH = "/sign-in";
+export const SIGN_UP_PATH = "/sign-up";
 export const CONSENT_PATH = "/consent";
 export const SELECT_COMPANY_PATH = "/select-company";
 

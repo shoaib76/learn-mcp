@@ -63,7 +63,7 @@ describe("discovery documents", () => {
   });
 
   it("serves the sign-in and consent pages with strict security headers", async () => {
-    for (const path of ["/sign-in", "/consent", "/select-company"]) {
+    for (const path of ["/sign-in", "/sign-up", "/consent", "/select-company"]) {
       const response = await get(path);
       expect(response.status).toBe(200);
       expect(response.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");

@@ -1,14 +1,17 @@
 /**
- * The three small web pages of the sign-in flow. Claude or ChatGPT opens them
+ * The four small web pages of the sign-in flow. Claude or ChatGPT opens them
  * in a browser window when the user connects:
  *
- *   /sign-in         sign in, or create an account (a new account gets its own company)
+ *   /sign-in         sign in with email and password (Better Auth's loginPage)
+ *   /sign-up         create an account (a new account gets its own company)
  *   /select-company  only shown when the user belongs to more than one company
  *   /consent         "Allow <app> to use your Stockroom notes?"
  *
- * Better Auth sends the user here with a SIGNED query string (it ends in
- * &sig=...). Each page passes that query back as `oauth_query`, so Better Auth
- * knows which OAuth request to continue and can tell it was not changed.
+ * Better Auth sends the user to /sign-in with a SIGNED query string (it ends
+ * in &sig=...). The pages pass that query back as `oauth_query`, so Better
+ * Auth knows which OAuth request to continue and can tell it was not changed.
+ * The links between /sign-in and /sign-up keep the same query, so the user
+ * can switch pages without losing their place in the flow.
  *
  * The pages are plain HTML with a little script. Text that comes from
  * elsewhere (an app's name, a company name) is set with textContent, never as
@@ -22,46 +25,67 @@ const oauthQuery = location.search.startsWith("?") ? location.search.slice(1) : 
 const api = (path, body) => fetch("${AUTH_BASE_PATH}" + path, body === undefined
   ? { credentials: "same-origin" }
   : { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-const show = (text) => { const el = document.getElementById("message"); el.textContent = text; el.hidden = !text; };
+const show = (text, kind = "error") => {
+  const el = document.getElementById("message");
+  el.textContent = text; el.hidden = !text; el.className = "message " + kind;
+};
+const busy = (button, on) => { if (button) { button.disabled = on; button.classList.toggle("loading", on); } };
 async function follow(response) {
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) { show(data.message || data.error_description || "Something went wrong. Please try again."); return; }
-  if (data.url) { location.href = data.url; return; }
-  show("Done. You can close this window and go back to Claude or ChatGPT.");
-}`;
+  if (!response.ok) { show(data.message || data.error_description || "Something went wrong. Please try again."); return false; }
+  if (data.url) { location.href = data.url; return true; }
+  show("Done. You can close this window and go back to Claude or ChatGPT.", "ok");
+  return true;
+}
+// Keep the signed OAuth query on links between pages.
+for (const link of document.querySelectorAll("a[data-keep-query]")) link.href = link.getAttribute("href") + location.search;
+`;
+
+/** Runs a form: collects its fields, calls Better Auth, shows errors. */
+const FORM_SCRIPT = (id: string, path: string, fields: string[]) => `
+document.getElementById("${id}").addEventListener("submit", async (e) => {
+  e.preventDefault(); show("");
+  const button = e.target.querySelector("button");
+  const all = Object.fromEntries(new FormData(e.target));
+  const body = { ${fields.map((f) => `${f}: all.${f}`).join(", ")}, oauth_query: oauthQuery || undefined };
+  busy(button, true);
+  const done = await follow(await api("${path}", body)).catch(() => { show("No connection. Please try again."); return false; });
+  if (!done) busy(button, false);
+});`;
 
 export function signInPage(): Response {
   return page(
-    "Sign in to Stockroom notes",
+    "Sign in",
     `
-<h1>Sign in to Stockroom notes</h1>
-<p>Claude or ChatGPT wants to use your notes. Sign in, or create an account.</p>
+<h1>Welcome back</h1>
+<p class="lead">Sign in to connect your Stockroom notes.</p>
 <form id="sign-in">
-  <h2>I have an account</h2>
-  <label>Email <input name="email" type="email" autocomplete="email" required></label>
+  <label>Email <input name="email" type="email" autocomplete="email" required autofocus></label>
   <label>Password <input name="password" type="password" autocomplete="current-password" required minlength="10"></label>
-  <button>Sign in</button>
+  <p id="message" class="message" role="alert" hidden></p>
+  <button class="primary">Sign in</button>
 </form>
+<p class="switch">New here? <a href="/sign-up" data-keep-query>Create an account</a></p>`,
+    `${HELPERS}${FORM_SCRIPT("sign-in", "/sign-in/email", ["email", "password"])}`,
+  );
+}
+
+export function signUpPage(): Response {
+  return page(
+    "Create account",
+    `
+<h1>Create your account</h1>
+<p class="lead">You will get your own company, and you will be its admin.</p>
 <form id="sign-up">
-  <h2>I am new</h2>
-  <label>Name <input name="name" autocomplete="name" required maxlength="80"></label>
+  <label>Full name <input name="name" autocomplete="name" required maxlength="80" autofocus></label>
   <label>Email <input name="email" type="email" autocomplete="email" required></label>
-  <label>Password (at least 10 characters) <input name="password" type="password" autocomplete="new-password" required minlength="10"></label>
-  <button>Create account</button>
+  <label>Password <input name="password" type="password" autocomplete="new-password" required minlength="10">
+    <span class="hint">At least 10 characters.</span></label>
+  <p id="message" class="message" role="alert" hidden></p>
+  <button class="primary">Create account</button>
 </form>
-<p id="message" role="alert" hidden></p>`,
-    `${HELPERS}
-const fields = (form) => Object.fromEntries(new FormData(form));
-document.getElementById("sign-in").addEventListener("submit", async (e) => {
-  e.preventDefault(); show("");
-  const { email, password } = fields(e.target);
-  await follow(await api("/sign-in/email", { email, password, oauth_query: oauthQuery || undefined }));
-});
-document.getElementById("sign-up").addEventListener("submit", async (e) => {
-  e.preventDefault(); show("");
-  const { name, email, password } = fields(e.target);
-  await follow(await api("/sign-up/email", { name, email, password, oauth_query: oauthQuery || undefined }));
-});`,
+<p class="switch">Already have an account? <a href="/sign-in" data-keep-query>Sign in</a></p>`,
+    `${HELPERS}${FORM_SCRIPT("sign-up", "/sign-up/email", ["name", "email", "password"])}`,
   );
 }
 
@@ -70,23 +94,30 @@ export function selectCompanyPage(): Response {
     "Choose a company",
     `
 <h1>Choose a company</h1>
-<p>You belong to more than one company. Pick the one whose notes this connection should use.</p>
-<ul id="companies"></ul>
-<p id="message" role="alert" hidden></p>`,
+<p class="lead">You belong to more than one company. Pick the one this connection should use.</p>
+<ul id="companies" class="choices"><li class="muted">Loading…</li></ul>
+<p id="message" class="message" role="alert" hidden></p>`,
     `${HELPERS}
 (async () => {
   const response = await api("/organization/list");
   const companies = response.ok ? await response.json() : [];
-  if (!companies.length) { show("You are not in any company yet. Ask a company admin to add you."); return; }
   const list = document.getElementById("companies");
+  list.replaceChildren();
+  if (!companies.length) { show("You are not in any company yet. Ask a company admin to add you."); return; }
   for (const company of companies) {
     const button = document.createElement("button");
-    button.textContent = company.name;
+    button.className = "choice";
+    const badge = document.createElement("span");
+    badge.className = "avatar";
+    badge.textContent = (company.name || "?").slice(0, 1).toUpperCase();
+    const name = document.createElement("span");
+    name.textContent = company.name;
+    button.append(badge, name);
     button.addEventListener("click", async () => {
-      show("");
+      show(""); busy(button, true);
       const set = await api("/organization/set-active", { organizationId: company.id });
-      if (!set.ok) { await follow(set); return; }
-      await follow(await api("/oauth2/continue", { postLogin: true, oauth_query: oauthQuery }));
+      const ok = set.ok ? await follow(await api("/oauth2/continue", { postLogin: true, oauth_query: oauthQuery })) : await follow(set);
+      if (!ok) busy(button, false);
     });
     const item = document.createElement("li");
     item.append(button);
@@ -100,18 +131,24 @@ export function consentPage(): Response {
   return page(
     "Allow access?",
     `
-<h1>Allow <span id="app">this app</span> to use Stockroom notes?</h1>
-<p>Signed in as <strong id="who">…</strong>, for the company <strong id="company">…</strong>.</p>
-<p>It will be able to read, create and delete <em>your own</em> notes in this company, and see your name and email.</p>
-<p>Asked for: <code id="scopes"></code></p>
-<div class="row">
-  <button id="allow">Allow</button>
-  <button id="deny" class="secondary">Deny</button>
+<h1><span id="app">This app</span> wants to use Stockroom notes</h1>
+<div class="who">
+  <div><span class="muted">Signed in as</span> <strong id="who">…</strong></div>
+  <div><span class="muted">Company</span> <strong id="company">…</strong></div>
 </div>
-<p id="message" role="alert" hidden></p>`,
+<p class="muted">If you allow it, it will be able to:</p>
+<ul class="can">
+  <li>Read, create and delete <strong>your own</strong> notes in this company</li>
+  <li>See your name and email</li>
+</ul>
+<p id="message" class="message" role="alert" hidden></p>
+<div class="row">
+  <button id="deny" class="secondary">Deny</button>
+  <button id="allow" class="primary">Allow</button>
+</div>
+<p class="fine">You can remove this connection at any time in Claude or ChatGPT.</p>`,
     `${HELPERS}
 const params = new URLSearchParams(oauthQuery);
-document.getElementById("scopes").textContent = params.get("scope") || "(none)";
 (async () => {
   const client = await api("/oauth2/public-client?client_id=" + encodeURIComponent(params.get("client_id") || ""));
   if (client.ok) { const c = await client.json(); if (c.client_name) document.getElementById("app").textContent = c.client_name; }
@@ -123,36 +160,32 @@ document.getElementById("scopes").textContent = params.get("scope") || "(none)";
   const active = list.find((o) => o.id === s?.session?.activeOrganizationId);
   document.getElementById("company").textContent = active ? active.name : "(none)";
 })();
-const answer = async (accept) => { show(""); await follow(await api("/oauth2/consent", { accept, oauth_query: oauthQuery })); };
-document.getElementById("allow").addEventListener("click", () => answer(true));
-document.getElementById("deny").addEventListener("click", () => answer(false));`,
+const answer = async (button, accept) => {
+  show(""); busy(button, true);
+  if (!(await follow(await api("/oauth2/consent", { accept, oauth_query: oauthQuery })))) busy(button, false);
+};
+document.getElementById("allow").addEventListener("click", (e) => answer(e.currentTarget, true));
+document.getElementById("deny").addEventListener("click", (e) => answer(e.currentTarget, false));`,
   );
 }
 
-/** Wraps a page in simple HTML with strict security headers. */
+/** Wraps a page in the shared layout with strict security headers. */
 function page(title: string, body: string, script: string): Response {
-  // A fresh random nonce per page: only our own inline script may run.
+  // A fresh random nonce per page: only our own inline script and style may run.
   const nonce = crypto.randomUUID().replaceAll("-", "");
   const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title>
-<style nonce="${nonce}">
-  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-  body { max-width: 28rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
-  form { display: grid; gap: .6rem; margin: 1.5rem 0; padding: 1rem; border: 1px solid #8884; border-radius: .6rem; }
-  label { display: grid; gap: .2rem; }
-  input, button { font: inherit; padding: .5rem .7rem; border-radius: .4rem; border: 1px solid #8886; }
-  button { cursor: pointer; background: #2457d6; color: white; border: none; }
-  button.secondary { background: transparent; color: inherit; border: 1px solid #8886; }
-  ul { list-style: none; padding: 0; display: grid; gap: .5rem; }
-  .row { display: flex; gap: .6rem; }
-  #message { color: #c0392b; }
-</style>
+<title>${title} · Stockroom</title>
+<style nonce="${nonce}">${STYLES}</style>
 </head>
-<body>${body}
+<body>
+<main class="card">
+  <div class="brand"><span class="logo">S</span> Stockroom</div>
+  ${body}
+</main>
 <script nonce="${nonce}">${script}</script>
 </body>
 </html>`;
@@ -169,3 +202,49 @@ function page(title: string, body: string, script: string): Response {
     },
   });
 }
+
+// One small style sheet for all pages. It follows the visitor's light or dark setting.
+const STYLES = `
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6fb; --card: #ffffff; --text: #1b2333; --muted: #667085; --line: #e3e7ef;
+  --brand: #2457d6; --brand-dark: #1b45ad; --danger: #c0392b; --ok: #1e8e5a; --soft: #eef3ff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1420; --card: #171e2d; --text: #e8ecf4; --muted: #98a2b3; --line: #2a3346; --soft: #1d2a47; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; background: var(--bg); color: var(--text); line-height: 1.5; }
+.card { width: 100%; max-width: 26rem; background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 2rem; box-shadow: 0 10px 30px #0000000f; }
+.brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; margin-bottom: 1.5rem; }
+.logo { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .5rem; background: var(--brand); color: #fff; }
+h1 { font-size: 1.4rem; margin: 0 0 .3rem; }
+.lead { color: var(--muted); margin: 0 0 1.5rem; }
+form { display: grid; gap: 1rem; }
+label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; }
+input { font: inherit; font-weight: 400; padding: .65rem .8rem; border-radius: .55rem; border: 1px solid var(--line); background: transparent; color: inherit; }
+input:focus { outline: 2px solid var(--brand); outline-offset: 1px; border-color: transparent; }
+.hint { font-weight: 400; font-size: .8rem; color: var(--muted); }
+button { font: inherit; font-weight: 600; padding: .7rem 1rem; border-radius: .55rem; cursor: pointer; border: 1px solid transparent; }
+button.primary { background: var(--brand); color: #fff; }
+button.primary:hover { background: var(--brand-dark); }
+button.secondary { background: transparent; color: inherit; border-color: var(--line); }
+button:disabled { opacity: .6; cursor: wait; }
+.switch { text-align: center; color: var(--muted); margin: 1.5rem 0 0; font-size: .9rem; }
+a { color: var(--brand); font-weight: 600; text-decoration: none; }
+a:hover { text-decoration: underline; }
+.message { margin: 0; padding: .6rem .8rem; border-radius: .5rem; font-size: .9rem; }
+.message.error { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.message.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.muted { color: var(--muted); }
+.choices { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
+.choice { width: 100%; display: flex; align-items: center; gap: .75rem; text-align: left; background: transparent; color: inherit; border-color: var(--line); }
+.choice:hover { background: var(--soft); border-color: var(--brand); }
+.avatar { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--soft); color: var(--brand); }
+.who { display: grid; gap: .3rem; padding: .8rem 1rem; border-radius: .6rem; background: var(--soft); margin: 1rem 0; font-size: .9rem; }
+.can { padding-left: 1.2rem; margin: .3rem 0 1.2rem; }
+.can li { margin: .3rem 0; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.fine { font-size: .8rem; color: var(--muted); text-align: center; margin: 1rem 0 0; }
+`;
