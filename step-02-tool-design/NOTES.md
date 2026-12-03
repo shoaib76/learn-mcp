@@ -10,7 +10,7 @@ My step 1 server, changed into a sales-notes server with four tools:
 
 | Tool | What it does | Annotation |
 | --- | --- | --- |
-| `list_notes` | Shows saved notes (id, title, kind, customer, follow-up date), newest first, 1 to 50 at a time, with a `nextCursor` for the next page | read only |
+| `list_notes` | Shows saved notes (id, title, kind, customer, follow-up date), 1 to 50 at a time (newest first inside each page), with a `nextCursor` for the next page | read only |
 | `get_note` | Shows the full text of one note by its id | read only |
 | `create_note` | Saves a new note: title, text, kind (`call`, `meeting`, `email`, `task`, `other`), customer and follow-up date | writes, not destructive |
 | `delete_note` | Deletes one note for good | destructive |

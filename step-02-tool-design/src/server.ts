@@ -32,7 +32,7 @@ export function createServer(): McpServer {
     {
       title: "List notes",
       description:
-        "Lists the sales notes saved so far, newest first, showing each note's id, title, kind, customer account and follow-up date (not the full text). " +
+        "Lists the sales notes saved so far, one page at a time (each page is sorted newest first, but a later page can still hold newer notes), showing each note's id, title, kind, customer account and follow-up date (not the full text). " +
         "Use this to browse notes or to find a note's id. To read one note's full text, use get_note with its id. " +
         "A note created in the last minute may not appear here yet.",
       inputSchema: z.object({
@@ -91,7 +91,13 @@ export function createServer(): McpServer {
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ id }) => {
-      const note = await getNote(env.NOTES, id);
+      let note: Note | null;
+      try {
+        note = await getNote(env.NOTES, id);
+      } catch {
+        // KV had a short problem. Say so, so the model knows a retry may work.
+        return errorResult("The notes store could not be read just now. Wait a moment and try again.");
+      }
       if (!note) return notFound(id);
       return {
         // The body was typed by a person, so we hand it back as plain data.
@@ -166,7 +172,13 @@ export function createServer(): McpServer {
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     async ({ id }) => {
-      const deleted = await deleteNote(env.NOTES, id);
+      let deleted: boolean;
+      try {
+        deleted = await deleteNote(env.NOTES, id);
+      } catch {
+        // KV had a short problem. Deleting twice does no harm, so a retry is safe.
+        return errorResult("The note could not be deleted just now. Wait a moment and try again.");
+      }
       if (!deleted) return notFound(id);
       return {
         content: [{ type: "text", text: `Deleted note ${id}.` }],
