@@ -61,19 +61,23 @@ The step 5 server (Better Auth sign-in, companies and roles, sales data on Neon)
 
 **Two guards.** Every query filters `WHERE org_id = $1`, **and** row-level security filters again. The data matrix runs every tool both ways to prove each guard works alone.
 
-## The policy (migration `0006_connector_role_and_rls.sql`)
+## The policy (migrations `0006_connector_role_and_rls.sql` and `0007_policy_for_all_roles.sql`)
 
 On each of the nine tables:
 
 ```sql
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE orders FORCE ROW LEVEL SECURITY;
-CREATE POLICY tenant_isolation ON orders FOR ALL TO stockroom_app
+CREATE POLICY tenant_isolation ON orders FOR ALL
   USING      (org_id = NULLIF(current_setting('app.tenant_id', true), ''))
   WITH CHECK (org_id = NULLIF(current_setting('app.tenant_id', true), ''));
 ```
 
 `NULLIF(..., '')` also turns an empty setting into `NULL`, so a blank company fails closed too.
+
+**For all roles, not only the connector.** Migration 0006 first wrote the policy `TO stockroom_app`. Because `FORCE` holds the table's owner to the policies too, an owner without `BYPASSRLS` would then have no policy at all, and its seed and migration scripts would see nothing. Migration 0007 recreated the policy with no `TO` clause (every role), and rewrote the seed function `copy_demo_data` to set the company itself: it reads the demo rows as company `demo`, then writes them as the new company. `test/seed.test.ts` proves this with a plain role that cannot skip row-level security.
+
+**The connector role is made in SQL, not in the Neon console.** A role made in the console joins `neon_superuser` and gets `BYPASSRLS`, which skips every policy. The role check reads `rolbypassrls` for `stockroom_app` and fails if it is true.
 
 ## Gaps that row-level security does not cover (book lesson 19.10), and how I closed each
 
@@ -92,11 +96,12 @@ CREATE POLICY tenant_isolation ON orders FOR ALL TO stockroom_app
 
 ## Tests
 
-`npm test`: **145 tests**, all passing, on PGlite (a real Postgres in memory) with the same six migrations. The Worker's transactions run **as `stockroom_app`**, as in production.
+`npm test`: **146 tests**, all passing, on PGlite (a real Postgres in memory) with the same seven migrations. The Worker's transactions run **as `stockroom_app`**, as in production.
 
 - `sales.test.ts` (32): the step 5 tests, now through `forTenant` and row-level security.
 - `orders.test.ts` (17): paging through all 244 orders (5 pages of 50, none repeated or skipped), filters, a refused made-up cursor, `get_order`, summaries that add up, `create_order` (next number, list prices, saved lines), refused bad input with nothing saved, three orders at the same moment getting three numbers, and a transaction that fails half-way leaving nothing behind.
 - `auth.test.ts`: the sign-in tests from steps 4 and 5.
+- `seed.test.ts` (1): the seed function works for a role held to row-level security.
 - `data-matrix.test.ts` (80): the data matrix below.
 
 ### The data matrix (book lesson 19.12)
@@ -112,13 +117,19 @@ Two companies, A and B. Both get the sample sales, plus "marker" rows in all nin
 
 ### Three planted bugs
 
-I put each bug into the code on purpose, ran `npm test`, wrote down what failed, then took it out again (`npm test` back to 145 passing).
+I put each bug into the code on purpose, ran `npm test`, wrote down what failed, then took it out again (`npm test` back to all passing).
 
 | # | Planted bug | What caught it |
 | --- | --- | --- |
 | 1 | **A tool with no `WHERE` clause**: `get_order` looked up `WHERE o.order_no = $2` without `o.org_id = $1` | The data matrix, in the run **without** RLS: `get_order SO-9001 shows nothing of company B` and the identical "not found" test failed (2 failures). With RLS on, the database hid B's order, so that run passed: this is the second guard doing its job. |
 | 2 | **A policy without `WITH CHECK`** (on all nine tables) | The **role check** (9 problems, one per table). Interesting: the write tests still passed, because for a `FOR ALL` policy with no `WITH CHECK`, Postgres uses the `USING` rule for writes as well. So I also planted the really dangerous form, `WITH CHECK (true)`: the matrix's write test "A cannot insert a row for B" failed, and so did the role check. |
 | 3 | **A query outside `forTenant`**: `list_orders` used `db.transaction(...)` with no company set | 7 failures: the matrix's "A still sees its own rows" and "the markers are real" (with no company set, row-level security shows **nothing**: the bug fails closed instead of leaking), and 5 `list_orders`/`create_order` tests. |
+
+**Which check catches which bug.** There are three kinds of check, and each sees something the others can't:
+
+- The **data matrix with row-level security on** catches bugs that let rows cross companies in the database: `WITH CHECK (true)`, and a query outside `forTenant` (which shows nothing, so "A still sees its own rows" fails).
+- It **cannot** catch a tool query with no `org_id` in its `WHERE` (bug 1): row-level security still hides the other company's rows, so nothing leaks and every matrix test passes. That bug is only caught by the **query check**: the same tool calls run as a role that skips row-level security (the "Worker connected as owner" run), where the code's own filter is the only guard.
+- The **role check** catches what leaks nothing today but removes a guard: a policy with no `WITH CHECK`, a table not forced, a role with `BYPASSRLS`, a `TRUNCATE` right.
 
 ## Commands for this step
 
@@ -132,7 +143,7 @@ Run them inside `step-06-neon-production`.
 | `npm run hyperdrive:create` | Creates the Hyperdrive config (as `stockroom_app`, `step-06` branch, caching off) |
 | `npm run db:seed -- <email> [--remote]` | Copies the sample sales into that account's company |
 | `npm run dev` | Local Worker, with Hyperdrive pointed at `step-06-dev` |
-| `npm test` | 145 tests |
+| `npm test` | 146 tests |
 
 ## How to confirm the requests went through Hyperdrive
 
@@ -176,7 +187,7 @@ Database setup: migration 0006 ran on `step-06-dev` and `step-06`; `npm run db:c
 
 ## End-of-step review
 
-Checked on 2026-12-04, before the commit: 145 tests pass, the type check passes, the role check passes on both Neon branches, and no connection string, password or `.dev.vars` is in the files to commit (scanned).
+Checked on 2026-12-04, before the commit: 146 tests pass, the type check passes, the role check passes on both Neon branches, and no connection string, password or `.dev.vars` is in the files to commit (scanned).
 
 Submission checklist (from the README):
 
@@ -189,19 +200,27 @@ Submission checklist (from the README):
 | Works in Claude | Done |
 | Works in ChatGPT | Done |
 | `claude.png` and `chatgpt.png` show paging through orders and creating an order | Done |
+| The connector role has no `BYPASSRLS`; the data matrix and the query check pass and caught each planted bug | Done |
+| Reflection: three lines in my own words at the end of this file | Mine to write (see below) |
 | `NOTES.md` starts with the live `/mcp` URL | Done |
 | Fork synced, tagged `step-06-done`, pushed, form updated | Mine to do in GitHub Desktop |
 
 | Area | Grade | Evidence |
 | --- | --- | --- |
-| Correctness | 9.5 / 10 | 145 tests on a real Postgres with the real migrations: paging covers all 244 orders exactly once, summaries add up to the order lines, `create_order` is all-or-nothing and gives unique numbers under concurrency. The same code ran against Neon through Hyperdrive, and Claude and ChatGPT gave the same, correct numbers and saved real orders. |
+| Correctness | 9.5 / 10 | 146 tests on a real Postgres with the real migrations: paging covers all 244 orders exactly once, summaries add up to the order lines, `create_order` is all-or-nothing and gives unique numbers under concurrency. The same code ran against Neon through Hyperdrive, and Claude and ChatGPT gave the same, correct numbers and saved real orders. |
 | Security and tenant isolation | 9.5 / 10 | Two independent guards (the code's `org_id = $1` and forced row-level security as a role without `BYPASSRLS`), each proved alone by the data matrix over all nine tables and all tools. The company comes only from the verified token, set per transaction. Role check on both branches. Three planted bugs each caught. Hyperdrive caching off. Logs hold no rows. |
 | Clarity | 9.5 / 10 | One small file per idea (`db.ts`, `tenant.ts`, `orders.ts`), each starting with what it does and why. The migration explains every statement. |
 
-Rounds of improvement after the first build: (1) a made-up cursor now gets its clear message instead of a general database error; (2) `answer_business_question` now points to `list_orders` for browsing, after Claude picked the wrong tool; (3) the order date rule and description were made time-zone aware, after Claude spotted the UTC date.
+Rounds of improvement after the first build: (0) after the bootcamp updated this step's README, the policy was changed to cover all roles and the seed now sets the company (migration 0007, `seed.test.ts`); (1) a made-up cursor now gets its clear message instead of a general database error; (2) `answer_business_question` now points to `list_orders` for browsing, after Claude picked the wrong tool; (3) the order date rule and description were made time-zone aware, after Claude spotted the UTC date.
 
 Still open, on purpose:
 - `create_order` has no "same request twice" protection (an idempotency key), so the model is told to confirm first. Claude did notice the duplicate by itself. Confirmations through elicitation come in step 16.
 - The automated tests use PGlite and a role switch instead of a real login through Hyperdrive. The real path was checked by hand (the throwaway Worker, the live server).
 - Hyperdrive's metrics page in the dashboard is the way to see the query count; I did not automate that check.
 - The `step-06` branch still holds the step 5 company's rows (it was copied from `step-05`). Row-level security hides them from the new company.
+
+## Reflection
+I learned how to use row-level security (RLS) in PostgreSQL to protect each company's data. I also learned why the server should use a database role that cannot bypass this security.
+ When I first tried to connect with Claude, I got a "couldn't register" error. I checked the live URL and deployment list and found that the Worker was empty because I ran the secret command before deploying. I ran `npm run deploy` again, and it worked.
+
+ I want to understand more about how PostgreSQL applies different security policies to different roles. I will test some queries using `EXPLAIN` with the `stockroom_app` role to understand how it works.

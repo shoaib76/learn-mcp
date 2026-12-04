@@ -4,9 +4,9 @@
   // Each step deploys as its own Worker, so earlier steps stay live while they are graded.
   "name": "learn-mcp-step-06",
   "main": "src/index.ts",
-  // The day this step was created. No nodejs_compat flag: Node.js compatibility
+  // The day this step was created (in UTC). No nodejs_compat flag: Node.js compatibility
   // (which the pg driver needs) is on by default for dates from 2026-08-04.
-  "compatibility_date": "2026-12-03",
+  "compatibility_date": "2026-12-04",
   // Gives a public https://learn-mcp-step-06.<your-subdomain>.workers.dev URL.
   "workers_dev": true,
   // Lets you see logs from the deployed Worker in the Cloudflare dashboard.

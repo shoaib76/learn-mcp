@@ -28,9 +28,10 @@ export const testQuery: Query = async (sql, params) => (await post("/query", { s
  * Which role the WORKER's transactions run as in the tests:
  *   "stockroom_app"  as in production: row-level security applies (the default)
  *   "owner"          RLS skipped, so only the code's own `WHERE org_id = $1` keeps companies apart
+ *   "seed_tester"    a made-up owner WITHOUT BYPASSRLS, for test/seed.test.ts
  * The data matrix runs every tool both ways, to prove each guard works on its own.
  */
-export type TestRole = "stockroom_app" | "owner";
+export type TestRole = "stockroom_app" | "owner" | "seed_tester";
 let role: TestRole = "stockroom_app";
 export function setWorkerRole(next: TestRole): void {
   role = next;

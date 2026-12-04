@@ -45,7 +45,7 @@ export async function roleCheck(query: RunQuery): Promise<string[]> {
   if (role.rolcreaterole || role.rolcreatedb) problems.push(`${CONNECTOR_ROLE} can create roles or databases.`);
   if (Number(role.member_of) > 0) problems.push(`${CONNECTOR_ROLE} is a member of another role and could get its rights.`);
 
-  // 2. Every company table: RLS on and forced, a policy for the connector with
+  // 2. Every company table: RLS on and forced, a policy that covers the connector with
   // BOTH USING and WITH CHECK on app.tenant_id, org_id in the primary key, and
   // no TRUNCATE right for the connector or the owner.
   const tables = await query(
@@ -55,7 +55,8 @@ export async function roleCheck(query: RunQuery): Promise<string[]> {
             (SELECT count(*) FROM pg_policy p
               WHERE p.polrelid = c.oid
                 AND p.polcmd = '*'
-                AND (SELECT oid FROM pg_roles WHERE rolname = $1) = ANY (p.polroles)
+                -- for all roles (0 means PUBLIC) or for the connector by name
+                AND (0 = ANY (p.polroles) OR (SELECT oid FROM pg_roles WHERE rolname = $1) = ANY (p.polroles))
                 AND pg_get_expr(p.polqual, p.polrelid) LIKE '%current_setting(''app.tenant_id''::text, true)%'
                 AND pg_get_expr(p.polwithcheck, p.polrelid) LIKE '%current_setting(''app.tenant_id''::text, true)%'
             )::int AS good_policies,
@@ -79,7 +80,7 @@ export async function roleCheck(query: RunQuery): Promise<string[]> {
     if (!t.enabled) problems.push(`${name}: row-level security is not enabled.`);
     if (!t.forced) problems.push(`${name}: row-level security is not forced.`);
     if (Number(t.good_policies) === 0) {
-      problems.push(`${name}: no FOR ALL policy for ${CONNECTOR_ROLE} with both USING and WITH CHECK on app.tenant_id.`);
+      problems.push(`${name}: no FOR ALL policy covering ${CONNECTOR_ROLE} with both USING and WITH CHECK on app.tenant_id.`);
     }
     if (!t.org_in_key) problems.push(`${name}: org_id is not part of the primary key.`);
     if (t.truncate_allowed) problems.push(`${name}: the owner or ${CONNECTOR_ROLE} may TRUNCATE it (RLS does not stop TRUNCATE).`);

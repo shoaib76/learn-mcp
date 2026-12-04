@@ -85,7 +85,7 @@ export default defineConfig(async () => {
                   // user, a superuser (who skips RLS), so we switch role instead.
                   // The role name comes from test code only, never from a request
                   // the Worker received, and is checked against a fixed list.
-                  if (body.role === "stockroom_app") await pg.exec("SET LOCAL ROLE stockroom_app");
+                  if (body.role === "stockroom_app" || body.role === "seed_tester") await pg.exec(`SET LOCAL ROLE ${body.role}`);
                   return Response.json({ id });
                 }
                 const [, kind, id = ""] = path.split("/");

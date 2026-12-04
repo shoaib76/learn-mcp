@@ -47,6 +47,11 @@ export function openDatabase(connectionString: string): Database {
   return {
     async transaction(work, options = {}) {
       const client = new Client({ connectionString });
+      // A connection can drop while it sits idle. Without a listener, pg would raise
+      // that as an unhandled error and crash the request. We log only the error code.
+      client.on("error", (error: Error & { code?: string }) => {
+        console.error(JSON.stringify({ event: "database_connection_error", code: error.code ?? "unknown" }));
+      });
       await client.connect();
       const query: Query = async (sql, params) => (await client.query(sql, params)).rows as Row[];
       try {
