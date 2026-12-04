@@ -1,0 +1,53 @@
+{
+  // Cloudflare settings for this step's Worker.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live while they are graded.
+  "name": "learn-mcp-step-06",
+  "main": "src/index.ts",
+  // The day this step was created. No nodejs_compat flag: Node.js compatibility
+  // (which the pg driver needs) is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-12-03",
+  // Gives a public https://learn-mcp-step-06.<your-subdomain>.workers.dev URL.
+  "workers_dev": true,
+  // Lets you see logs from the deployed Worker in the Cloudflare dashboard.
+  "observability": { "enabled": true },
+  // The Worker's public address. Better Auth uses it to build sign-in links,
+  // and tokens are made for "<this address>/mcp". Not a secret.
+  // For `npm run dev`, .dev.vars sets it to http://localhost:8787 instead.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-06.shoaib76.workers.dev"
+  },
+  // Cloudflare D1: auth data only (users, sessions, companies, members, OAuth clients).
+  // A new database for this step, so step 5's logins stay untouched while it is graded.
+  // Made with: npx wrangler d1 create learn-mcp-step-06-auth
+  // Tables come from migrations/ (npm run auth:migrate:local and auth:migrate:remote).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-06-auth",
+      "database_id": "2c2c3adb-d575-4817-8499-9be6743a00ef",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Cloudflare Hyperdrive: a pool of ready, warm connections to Neon, kept
+  // near your database. The Worker asks Hyperdrive for a connection instead of
+  // opening a new one to Neon on every call (which is slow and can use up
+  // Neon's connection limit).
+  // Made with: npm run hyperdrive:create   (it connects as the stockroom_app
+  // role, to the step-06 branch, with query caching OFF).
+  // For `npm run dev`, scripts/dev.ts points this binding at your step-06-dev
+  // branch instead, using APP_DATABASE_URL from .dev.vars.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "fe53e8c715be428eac384719b59ecced"
+    }
+  ],
+  // The secret is NOT here. It lives in .dev.vars on your computer and in
+  // `npx wrangler secret put BETTER_AUTH_SECRET` on Cloudflare.
+  // The database password is not a Worker secret any more: it is stored
+  // inside the Hyperdrive configuration on Cloudflare.
+  // `secrets.required` makes `wrangler types` add it to the Env type, and makes
+  // `npm run dev` warn if it is missing from .dev.vars.
+  "secrets": { "required": ["BETTER_AUTH_SECRET"] }
+}
