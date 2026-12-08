@@ -1,0 +1,49 @@
+{
+  "name": "learn-mcp-step-08",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "wrangler types && tsc",
+    "db:migrate": "node scripts/migrate.ts",
+    "db:migrate:remote": "node scripts/migrate.ts --remote",
+    "db:app-role": "node scripts/app-role.ts",
+    "db:app-role:remote": "node scripts/app-role.ts --remote",
+    "db:check": "node scripts/check-roles.ts",
+    "db:check:remote": "node scripts/check-roles.ts --remote",
+    "db:seed": "node scripts/seed.ts",
+    "db:sql": "node scripts/run-sql.ts",
+    "hyperdrive:create": "node scripts/hyperdrive.ts",
+    "auth:generate": "node scripts/make-migration.ts",
+    "auth:migrate:local": "wrangler d1 migrations apply learn-mcp-step-08-auth --local",
+    "auth:migrate:remote": "wrangler d1 migrations apply learn-mcp-step-08-auth --remote",
+    "embed": "node scripts/embed.ts",
+    "eval:retrieval": "node scripts/eval-retrieval.ts",
+    "eval:retrieval:test": "node scripts/eval-retrieval.ts --test",
+    "tenant:dedicated": "node scripts/tenant-tier.ts",
+    "tenant:dedicated:remote": "node scripts/tenant-tier.ts --remote"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.29",
+    "@better-auth/mcp": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.29",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.34.1",
+    "better-auth": "1.7.29",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.3",
+    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-pgvector": "0.1.1",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.171.0"
+  }
+}

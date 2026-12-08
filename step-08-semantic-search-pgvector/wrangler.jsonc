@@ -1,0 +1,78 @@
+{
+  // Cloudflare settings for this step's Worker.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live while they are graded.
+  "name": "learn-mcp-step-08",
+  "main": "src/index.ts",
+  // The day this step was created (in UTC). No nodejs_compat flag: Node.js compatibility
+  // (which the pg driver needs) is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-12-08",
+  // Gives a public https://learn-mcp-step-08.<your-subdomain>.workers.dev URL.
+  "workers_dev": true,
+  // Lets you see logs from the deployed Worker in the Cloudflare dashboard.
+  "observability": { "enabled": true },
+  // The Worker's public address. Better Auth uses it to build sign-in links,
+  // and tokens are made for "<this address>/mcp". Not a secret.
+  // For `npm run dev`, .dev.vars sets it to http://localhost:8787 instead.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-08.shoaib76.workers.dev",
+    // Which embedder to use (src/worker-embedder.ts): the real model. The tests say "test".
+    "EMBEDDINGS": "workers-ai"
+  },
+  // Cloudflare D1: auth data only (users, sessions, companies, members, OAuth clients).
+  // A new database for this step, so step 6's logins stay untouched while it is graded.
+  // Made with: npx wrangler d1 create learn-mcp-step-08-auth
+  // New in step 7: it also holds the tenant directory (the "tenants" table),
+  // which says which companies have their own database.
+  // Tables come from migrations/ (npm run auth:migrate:local and auth:migrate:remote).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-08-auth",
+      "database_id": "dc477b75-9e8f-45e9-8aab-b92c43116573",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Cloudflare Hyperdrive: a pool of ready, warm connections to Neon, kept
+  // near your database. The Worker asks Hyperdrive for a connection instead of
+  // opening a new one to Neon on every call (which is slow and can use up
+  // Neon's connection limit).
+  // Made with: npm run hyperdrive:create   (it connects as the stockroom_app
+  // role, to the step-08 branch, with query caching OFF).
+  // For `npm run dev`, scripts/dev.ts points these bindings at your step-08-dev
+  // branch instead, using APP_DATABASE_URL from .dev.vars.
+  //
+  // New in step 7: TWO bindings, one per database (the tenant router picks one):
+  //   HYPERDRIVE             the SHARED database (neondb): most companies, kept apart by RLS
+  //   HYPERDRIVE_ENTERPRISE  the DEDICATED database (stockroom_enterprise) of one enterprise company
+  // src/tenant-databases.ts has the same list. Both use caching OFF.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "098578fd354246ffa4b111ce72cb8c31"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "d5b5ee4fd484496d9a89102a886b8100"
+    }
+  ],
+  // Cloudflare Workers KV: a short-lived cache of each company's settings,
+  // under keys that start with the company (org:<orgId>:settings).
+  // Made with: npx wrangler kv namespace create learn-mcp-step-08-cache
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      "id": "09ef16b45bcd4ea7a099d25e4f7fb68c"
+    }
+  ],
+  // Cloudflare Workers AI: turns text into embeddings with the bge-m3 model (step 8).
+  // It always runs on Cloudflare, even from `npm run dev`, inside the free daily allowance.
+  "ai": { "binding": "AI", "remote": true },
+  // The secret is NOT here. It lives in .dev.vars on your computer and in
+  // `npx wrangler secret put BETTER_AUTH_SECRET` on Cloudflare.
+  // The database password is not a Worker secret any more: it is stored
+  // inside the Hyperdrive configuration on Cloudflare.
+  // `secrets.required` makes `wrangler types` add it to the Env type, and makes
+  // `npm run dev` warn if it is missing from .dev.vars.
+  "secrets": { "required": ["BETTER_AUTH_SECRET"] }
+}
