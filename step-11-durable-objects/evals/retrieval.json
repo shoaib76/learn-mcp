@@ -1,0 +1,30 @@
+{
+  "pass_mark": { "found_in_top_three": 10, "abstained": 2 },
+  "questions": [
+    { "company": "standard", "question": "How much can I knock off the price before I have to ask my boss?", "expect": { "document": "discounts", "line": 3 } },
+    { "company": "standard", "question": "Is there a deal for someone placing their first order?", "expect": { "document": "discounts", "line": 5 } },
+    { "company": "standard", "question": "Can a shop send back food they already opened?", "expect": { "document": "returns", "line": 4 } },
+    { "company": "standard", "question": "The boxes arrived broken. What happens now?", "expect": { "document": "returns", "line": 5 } },
+    { "company": "standard", "question": "How many days does a customer have to settle an invoice?", "expect": { "document": "credit-terms", "line": 3 } },
+    { "company": "standard", "question": "What is the wifi password in the office?", "expect": "abstain" },
+
+    { "company": "enterprise", "question": "How big a price cut may a rep offer without asking the boss?", "expect": { "document": "discounts", "line": 4 } },
+    { "company": "enterprise", "question": "What does it cost the customer to bring something back?", "expect": { "document": "returns", "line": 5 } },
+    { "company": "enterprise", "question": "Will we take back frozen food?", "expect": { "document": "returns", "line": 6 } },
+    { "company": "enterprise", "question": "What is the most a client can owe us on credit?", "expect": { "document": "credit-terms", "line": 4 } },
+    { "company": "enterprise", "question": "When do we stop sending things because a bill is overdue?", "expect": { "document": "credit-terms", "line": 6 } },
+    { "company": "enterprise", "question": "Who won the football match last night?", "expect": "abstain" }
+  ],
+  "products": [
+    { "looking_for": "a cold drink for children", "expect": "Mango Juice 1L" },
+    { "looking_for": "oil for deep frying", "expect": "Sunflower Oil 5L" },
+    { "looking_for": "crunchy snack for a party", "expect": "Salted Crisps 30 pack" },
+    { "looking_for": "a fridge for keeping vaccines cold", "expect": "abstain" },
+    { "looking_for": "laptop computer", "expect": "abstain" }
+  ],
+  "product_codes": [
+    { "looking_for": "950g", "expect": "Black Tea 950g" },
+    { "looking_for": "Rice 10kg", "expect": "Sella Rice 10kg" },
+    { "looking_for": "24 pack", "expect": "Digestive Biscuits 24 pack" }
+  ]
+}
