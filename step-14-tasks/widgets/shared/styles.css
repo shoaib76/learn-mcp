@@ -1,0 +1,74 @@
+/* The host sends its own colours and fonts as --color-... and --font-... variables.
+   The second value in each var() is used when a host does not send one. */
+:root {
+  color-scheme: light dark;
+  --ink: var(--color-text-primary, light-dark(#1a1a19, #f3f2ee));
+  --soft-ink: var(--color-text-secondary, light-dark(#5c5b57, #b9b7b0));
+  --line: var(--color-border-secondary, light-dark(#dddbd5, #45443f));
+  --panel: var(--color-background-secondary, light-dark(#f5f4f0, #2c2b28));
+  --field: var(--color-background-primary, light-dark(#ffffff, #21201e));
+  --bar: light-dark(#2a78d6, #3987e5);
+  --danger: var(--color-text-danger, light-dark(#a4262c, #ff9c96));
+  --good: var(--color-text-success, light-dark(#1f6f3a, #7fd69a));
+  --radius: var(--border-radius-md, 8px);
+}
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: transparent; color: var(--ink); font: 14px/1.45 var(--font-sans, system-ui, sans-serif); }
+main { padding: 14px; }
+h1 { font-size: 16px; font-weight: 600; margin: 0; }
+h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.sub { color: var(--soft-ink); font-size: 13px; margin: 2px 0 12px; }
+.notice { margin: 8px 0; padding: 10px 12px; border-radius: var(--radius); background: var(--panel); }
+.notice.error { color: var(--danger); }
+.notice.success { color: var(--good); }
+
+/* Buttons and fields */
+button, select, input { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field); min-height: 36px; padding: 6px 12px; }
+select, input { width: 100%; min-width: 0; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { background: var(--panel); }
+button:disabled { cursor: default; opacity: 0.55; }
+button.main { background: var(--ink); border-color: var(--ink); color: var(--field); font-weight: 600; }
+button.main:hover:not(:disabled) { background: var(--ink); opacity: 0.88; }
+button.link { border: 0; background: none; min-height: 28px; padding: 2px 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--color-ring-primary, var(--bar)); outline-offset: 2px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.spread { justify-content: space-between; margin-top: 12px; }
+
+/* Tables */
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+th { color: var(--soft-ink); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+td.num:last-child, th.num:last-child { padding-right: 0; }
+.detail > td { background: var(--panel); padding: 10px 12px; }
+.detail tr:last-child td { border-bottom: 0; }
+
+/* The chart */
+.tiles { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 14px; }
+.tile b { display: block; font-size: 20px; font-weight: 600; }
+.tile span { color: var(--soft-ink); font-size: 12px; }
+.tabs button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--field); }
+.bars { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 2px; }
+.bars li { display: grid; grid-template-columns: minmax(84px, 30%) 1fr auto; gap: 10px; align-items: center; padding: 4px 0; border-radius: 4px; }
+.bars li:hover, .bars li:focus-visible { background: var(--panel); }
+.bars .name { overflow-wrap: anywhere; }
+.bars .track { height: 14px; border-left: 1px solid var(--line); }
+.bars .fill { height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; }
+.bars .more { grid-column: 2 / -1; color: var(--soft-ink); font-size: 12px; display: none; }
+.bars li:hover .more, .bars li:focus-visible .more { display: block; }
+
+/* The order form */
+.field { display: grid; gap: 4px; margin-bottom: 12px; }
+.field > span, .lines-head { color: var(--soft-ink); font-size: 12px; }
+.order-line { display: grid; grid-template-columns: 1fr 84px auto; gap: 8px; margin-bottom: 8px; }
+.total { font-size: 16px; font-weight: 600; }
+
+/* The report's progress */
+.progress { height: 10px; border-radius: 5px; background: var(--panel); overflow: hidden; margin-bottom: 8px; }
+.progress > div { height: 100%; background: var(--bar); transition: width 0.4s; }
+h2.gap { margin-top: 16px; }
