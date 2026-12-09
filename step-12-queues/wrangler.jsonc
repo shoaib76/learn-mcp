@@ -1,0 +1,122 @@
+{
+  // Cloudflare settings for this step's Worker.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live while they are graded.
+  "name": "learn-mcp-step-12",
+  // From this step on, the bootcamp uses a second free Cloudflare account, because the first one has
+  // no room for more Hyperdrive configurations. This line stops a deploy to the wrong account. Not a secret.
+  "account_id": "08302eada1378cbbd6daa8685140cb97",
+  "main": "src/index.ts",
+  // From step 9: builds the React widgets into dist/widgets before every deploy and `npm run dev`.
+  "build": { "command": "node scripts/build-widgets.ts", "watch_dir": "widgets" },
+  // The day this step was created (in UTC). No nodejs_compat flag: Node.js compatibility
+  // (which the pg driver needs) is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-12-08",
+  // Gives a public https://learn-mcp-step-12.<your-subdomain>.workers.dev URL.
+  // From step 10: an imported .md file (a skill, in skills/) becomes a string.
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  "workers_dev": true,
+  // Lets you see logs from the deployed Worker in the Cloudflare dashboard.
+  "observability": { "enabled": true },
+  // The Worker's public address. Better Auth uses it to build sign-in links,
+  // and tokens are made for "<this address>/mcp". Not a secret.
+  // For `npm run dev`, .dev.vars sets it to http://localhost:8787 instead.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-12.shoaib76-mcp.workers.dev",
+    // Which embedder to use (src/worker-embedder.ts): the real model. The tests say "test".
+    "EMBEDDINGS": "workers-ai"
+  },
+  // Cloudflare D1: auth data only (users, sessions, companies, members, OAuth clients).
+  // A new database for this step, so step 6's logins stay untouched while it is graded.
+  // Made with: npx wrangler d1 create learn-mcp-step-12-auth
+  // New in step 7: it also holds the tenant directory (the "tenants" table),
+  // which says which companies have their own database.
+  // Tables come from migrations/ (npm run auth:migrate:local and auth:migrate:remote).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-12-auth",
+      "database_id": "c4e76125-6b61-482e-a87d-a6fe18e66642",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Cloudflare Hyperdrive: a pool of ready, warm connections to Neon, kept
+  // near your database. The Worker asks Hyperdrive for a connection instead of
+  // opening a new one to Neon on every call (which is slow and can use up
+  // Neon's connection limit).
+  // Made with: npm run hyperdrive:create   (it connects as the stockroom_app
+  // role, to the step-12 branch, with query caching OFF).
+  // For `npm run dev`, scripts/dev.ts points these bindings at your step-12-dev
+  // branch instead, using APP_DATABASE_URL from .dev.vars.
+  //
+  // New in step 7: TWO bindings, one per database (the tenant router picks one):
+  //   HYPERDRIVE             the SHARED database (neondb): most companies, kept apart by RLS
+  //   HYPERDRIVE_ENTERPRISE  the DEDICATED database (stockroom_enterprise) of one enterprise company
+  // src/tenant-databases.ts has the same list. Both use caching OFF.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "935313a1dce64dac8c71c8301e5ed71b"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "4c77b5e60eaa4dfdaaad8788e738ac8c"
+    }
+  ],
+  // Cloudflare Workers KV: a short-lived cache of each company's settings,
+  // under keys that start with the company (org:<orgId>:settings).
+  // Made with: npx wrangler kv namespace create learn-mcp-step-12-cache
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      "id": "254dcbd187ab4f91807d81f03b659abf"
+    }
+  ],
+  // From step 11: a Durable Object (src/user-state.ts), one small object per person per
+  // company, for the draft order and the rate limit. There is nothing to create by hand:
+  // the migration below tells Cloudflare about the class on the first deploy.
+  // "sqlite" is the kind of storage the free plan includes.
+  "durable_objects": { "bindings": [{ "name": "USER_STATE", "class_name": "UserState" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+  // New in step 12: Cloudflare Queues, for bulk imports. This Worker both fills the queue (producer)
+  // and empties it (consumer, src/queue-consumer.ts).
+  // Made with: npx wrangler queues create learn-mcp-step-12-order-imports
+  //            npx wrangler queues create learn-mcp-step-12-order-imports-dlq
+  "queues": {
+    "producers": [{ "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-12-order-imports" }],
+    "consumers": [
+      {
+        "queue": "learn-mcp-step-12-order-imports",
+        // Up to 5 messages (of 50 rows each) at a time, or what there is after 2 seconds.
+        "max_batch_size": 5,
+        "max_batch_timeout": 2,
+        // At most 2 copies of the consumer at once, so a big import does not flood Neon.
+        "max_concurrency": 2,
+        // A message that fails is tried 3 more times, 15 seconds apart...
+        "max_retries": 3,
+        "retry_delay": 15,
+        // ...and then moves to this "dead-letter" queue, so it is not lost.
+        "dead_letter_queue": "learn-mcp-step-12-order-imports-dlq"
+      },
+      {
+        // The dead-letter queue: its rows are marked failed. If Neon is still down, keep trying for
+        // a good while (20 times, 5 minutes apart), because after this there is no other net.
+        "queue": "learn-mcp-step-12-order-imports-dlq",
+        "max_batch_size": 5,
+        "max_batch_timeout": 2,
+        "max_retries": 20,
+        "retry_delay": 300
+      }
+    ]
+  },
+  // Cloudflare Workers AI: turns text into embeddings with the bge-m3 model (step 8).
+  // It always runs on Cloudflare, even from `npm run dev`, inside the free daily allowance.
+  "ai": { "binding": "AI", "remote": true },
+  // The secret is NOT here. It lives in .dev.vars on your computer and in
+  // `npx wrangler secret put BETTER_AUTH_SECRET` on Cloudflare.
+  // The database password is not a Worker secret any more: it is stored
+  // inside the Hyperdrive configuration on Cloudflare.
+  // `secrets.required` makes `wrangler types` add it to the Env type, and makes
+  // `npm run dev` warn if it is missing from .dev.vars.
+  "secrets": { "required": ["BETTER_AUTH_SECRET"] }
+}
