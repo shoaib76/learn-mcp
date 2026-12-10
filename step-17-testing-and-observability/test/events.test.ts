@@ -68,6 +68,8 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   queued = [];
+  // The rate limit has its own tests (rate-limit.test.ts). Here it would only make the test depend on how fast CI runs.
+  vi.spyOn(env.CALL_LIMIT, "limit").mockResolvedValue({ success: true });
   posts = [];
   answer = () => new Response("ok");
   verify = (challenge) => Response.json({ challenge });
