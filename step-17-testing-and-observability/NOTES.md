@@ -87,6 +87,11 @@ Every span and log line carries the company (`org.id`), so one company's traces 
 | Neon branch | `step-17` (from `step-16`) |
 | Hyperdrive (caching off) | one shared, one dedicated. The free plan allows 10, so I deleted Step 12's two to make room |
 
+## Screenshots
+
+- `claude.png` and `chatgpt.png`: the manual eval pass in each app.
+- `ci-and-traces.png`: GitHub Actions with the step 16 and 17 runs passing after the events-test fix (the red run before it failed because CI ran fast enough to hit the server's own rate limit of 100 calls in 10 seconds; the events tests now turn that limit off, and `rate-limit.test.ts` still tests it), and one `/mcp` trace in the Cloudflare dashboard with its D1 spans.
+
 ## Reflection
 
 <!-- Write these three lines yourself, in your own words. -->
