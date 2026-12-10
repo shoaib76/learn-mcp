@@ -1,0 +1,26 @@
+/**
+ * Applies the migrations in db/migrations/ to EVERY tenant database on your
+ * Neon branch: the shared one (neondb) and each dedicated company's database
+ * (src/tenant-databases.ts). A dedicated database that does not exist yet is
+ * created first.
+ *
+ *   npm run db:migrate          your step-16-dev branch (DATABASE_URL in .dev.vars)
+ *   npm run db:migrate:remote   your step-16 branch (DEPLOY_DATABASE_URL), before you deploy
+ *
+ * Every database gets the SAME numbered files, so the tools work the same on
+ * all of them. Safe to run again: files that already ran are skipped.
+ */
+import { applyMigrations } from "./migrations.ts";
+import { createDatabaseIfMissing, targetName, tenantDatabases, withConnection } from "./neon.ts";
+
+console.log(`Migrating every tenant database on the ${targetName}...`);
+let total = 0;
+for (const { label, database, url } of tenantDatabases()) {
+  if (!label.startsWith("shared") && (await createDatabaseIfMissing(database))) {
+    console.log(`\nCreated the database ${database}.`);
+  }
+  console.log(`\n${label}:`);
+  const applied = await withConnection(url, (db) => applyMigrations(db, undefined, (line) => console.log(`  ${line}`)));
+  total += applied.length;
+}
+console.log(total === 0 ? "\nNothing to do: every migration has already run everywhere." : `\nDone: applied ${total} migration(s) in all.`);
