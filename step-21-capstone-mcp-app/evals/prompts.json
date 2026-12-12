@@ -1,0 +1,31 @@
+{
+  "about": "25 realistic requests from a Stockroom Inventory customer's manager (company admin) and warehouse staff (member). For each: the tool the model should choose, arguments it must get right (a subset; strings match without case), the screen (widget) the app should show, and whether the request only reads (only those run through the MCP connector in part 2 of npm run evals). 'also_ok' lists other tools that are a fair answer. Product SKUs and PO numbers are from the sample data (copy_demo_data).",
+  "today": "2026-12-12",
+  "prompts": [
+    { "id": "p01", "role": "staff", "prompt": "What do we have in stock?", "tool": "list_products", "args": {}, "widget": "stock-table", "read_only": true },
+    { "id": "p02", "role": "staff", "prompt": "Which products are running low or out of stock?", "tool": "list_products", "args": { "show": "low" }, "widget": "stock-table", "read_only": true, "also_ok": ["open_reorder_form", "show_inventory_dashboard"] },
+    { "id": "p03", "role": "staff", "prompt": "Show me everything we buy from Karachi Spice Co.", "tool": "list_products", "args": { "supplier": "Karachi Spice Co." }, "widget": "stock-table", "read_only": true },
+    { "id": "p04", "role": "staff", "prompt": "How many bags of Basmati Rice 5kg do we have, and when did it last come in?", "tool": "get_product", "args": {}, "widget": null, "read_only": true },
+    { "id": "p05", "role": "staff", "prompt": "Who are our suppliers and how long do they take to deliver?", "tool": "list_suppliers", "args": {}, "widget": null, "read_only": true },
+    { "id": "p06", "role": "staff", "prompt": "We just sold 12 packs of Red Chili Powder 400g. Record it.", "tool": "update_stock", "args": { "change": "sold", "quantity": 12 }, "widget": null, "read_only": false },
+    { "id": "p07", "role": "staff", "prompt": "I counted the shelf: there are 64 bottles of Cooking Oil 5L. Fix the stock.", "tool": "update_stock", "args": { "change": "counted", "quantity": 64 }, "widget": null, "read_only": false },
+    { "id": "p08", "role": "staff", "prompt": "Three tins of Desi Ghee 1kg were damaged in the rain. Write them off.", "tool": "update_stock", "args": { "change": "written_off", "quantity": 3 }, "widget": null, "read_only": false },
+    { "id": "p09", "role": "staff", "prompt": "What should we reorder this week? Let me fill in the order.", "tool": "open_reorder_form", "args": {}, "widget": "reorder-form", "read_only": true },
+    { "id": "p10", "role": "staff", "prompt": "Order 100 bags of Sella Rice 5kg and 60 boxes of Green Tea 25 bags.", "tool": "create_purchase_orders", "args": {}, "widget": null, "read_only": false, "also_ok": ["add_to_po_draft"] },
+    { "id": "p11", "role": "staff", "prompt": "Start a purchase order draft with 40 packs of Cashews 500g. I'll add more after I check the shelves.", "tool": "add_to_po_draft", "args": {}, "widget": null, "read_only": false },
+    { "id": "p12", "role": "staff", "prompt": "What's in my purchase order draft?", "tool": "view_po_draft", "args": {}, "widget": null, "read_only": true },
+    { "id": "p13", "role": "staff", "prompt": "My draft is ready. Send it for approval.", "tool": "submit_po_draft", "args": {}, "widget": null, "read_only": false },
+    { "id": "p14", "role": "manager", "prompt": "Which purchase orders are waiting for me to approve?", "tool": "list_purchase_orders", "args": { "status": "awaiting_approval" }, "widget": null, "read_only": true, "also_ok": ["show_inventory_dashboard"] },
+    { "id": "p15", "role": "manager", "prompt": "Show me purchase order PO-1001.", "tool": "get_purchase_order", "args": { "po_no": "PO-1001" }, "widget": "po-card", "read_only": true },
+    { "id": "p16", "role": "manager", "prompt": "I've checked PO-1002. Approve it.", "tool": "approve_purchase_order", "args": { "po_no": "PO-1002" }, "widget": "po-card", "read_only": false },
+    { "id": "p17", "role": "manager", "prompt": "Reject PO-1003, we have enough stock of that already.", "tool": "reject_purchase_order", "args": { "po_no": "PO-1003" }, "widget": null, "read_only": false },
+    { "id": "p18", "role": "staff", "prompt": "The delivery for PO-1002 arrived, everything as ordered. Book it in.", "tool": "confirm_delivery", "args": { "po_no": "PO-1002" }, "widget": "po-card", "read_only": false },
+    { "id": "p19", "role": "manager", "prompt": "How is our stock looking overall? Give me a dashboard.", "tool": "show_inventory_dashboard", "args": { "panel_kinds": ["kpis"] }, "widget": "dashboard", "read_only": true },
+    { "id": "p20", "role": "manager", "prompt": "Which deliveries are late?", "tool": "show_inventory_dashboard", "args": { "panel_kinds": ["table"] }, "widget": "dashboard", "read_only": true, "also_ok": ["list_purchase_orders"] },
+    { "id": "p21", "role": "manager", "prompt": "Where is our money tied up in stock, and what is selling slowly?", "tool": "show_inventory_dashboard", "args": { "panel_kinds": ["chart", "table"] }, "widget": "dashboard", "read_only": true },
+    { "id": "p22", "role": "manager", "prompt": "Let orders under 200 dollars go through without my approval.", "tool": "update_company_settings", "args": { "auto_approve_below": 200 }, "widget": null, "read_only": false },
+    { "id": "p23", "role": "manager", "prompt": "Add a new supplier: Quetta Dry Fruits, orders@quettadf.example, delivers in 9 days.", "tool": "add_supplier", "args": { "name": "Quetta Dry Fruits", "email": "orders@quettadf.example", "lead_time_days": 9 }, "widget": null, "read_only": false },
+    { "id": "p24", "role": "manager", "prompt": "How many calls have we used this month on our plan?", "tool": "get_my_plan", "args": {}, "widget": "plan", "read_only": true },
+    { "id": "p25", "role": "manager", "prompt": "Upgrade us to the Team plan.", "tool": "upgrade_plan", "args": { "plan": "team" }, "widget": null, "read_only": false }
+  ]
+}

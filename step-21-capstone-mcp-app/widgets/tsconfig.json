@@ -1,0 +1,6 @@
+{
+  // The widgets run in a browser frame, not in the Worker: they get the DOM types and JSX.
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "lib": ["es2024", "dom", "dom.iterable"], "jsx": "react-jsx", "types": [] },
+  "include": ["."]
+}
