@@ -1,0 +1,26 @@
+{
+  "about": "Step 19: 20 realistic requests to the intent-driven dashboard. For each: the tool the model should choose, the panel kinds it must include (panel_kinds, for show_dashboard), other arguments it must get right, and the screen the app should show. Run with npm run evals:dashboard (needs a Claude API key) or by hand in Claude and ChatGPT (evals/dashboard-manual.md).",
+  "today": "2026-12-12",
+  "prompts": [
+    { "id": "d01", "role": "manager", "prompt": "How did we do last quarter?", "tool": "show_dashboard", "args": { "from": "2026-07-01", "to": "2026-09-30", "panel_kinds": ["kpis", "chart"] }, "widget": "dashboard", "read_only": true, "also_ok_args": { "from": "2026-09-01", "to": "2026-11-30" } },
+    { "id": "d02", "role": "manager", "prompt": "Show me a sales forecast for next month.", "tool": "show_dashboard", "args": { "panel_kinds": ["forecast"] }, "widget": "dashboard", "read_only": true },
+    { "id": "d03", "role": "manager", "prompt": "Who are our best customers, and who keeps coming back?", "tool": "show_dashboard", "args": { "panel_kinds": ["table"] }, "widget": "dashboard", "read_only": true },
+    { "id": "d04", "role": "manager", "prompt": "What should we restock, and what should we stop selling?", "tool": "show_dashboard", "args": { "panel_kinds": ["table"] }, "widget": "dashboard", "read_only": true },
+    { "id": "d05", "role": "staff", "prompt": "What am I working on right now? Any drafts or imports?", "tool": "show_dashboard", "args": { "panel_kinds": ["my_work"] }, "widget": "dashboard", "read_only": true, "also_ok": ["view_draft"] },
+    { "id": "d06", "role": "manager", "prompt": "Are we on target this month?", "tool": "show_dashboard", "args": { "from": "2026-12-01", "panel_kinds": ["kpis", "targets"] }, "widget": "dashboard", "read_only": true },
+    { "id": "d07", "role": "manager", "prompt": "Give me a dashboard of November: key numbers, revenue by category and our top products.", "tool": "show_dashboard", "args": { "from": "2026-11-01", "to": "2026-11-30", "panel_kinds": ["kpis", "chart", "table"] }, "widget": "dashboard", "read_only": true },
+    { "id": "d08", "role": "manager", "prompt": "Which cities bring in the most money?", "tool": "show_dashboard", "args": { "panel_kinds": ["chart"] }, "widget": "dashboard", "read_only": true, "also_ok": ["answer_business_question"] },
+    { "id": "d09", "role": "manager", "prompt": "Are customers paying less than list price? Show me.", "tool": "show_dashboard", "args": { "panel_kinds": ["table"] }, "widget": "dashboard", "read_only": true, "also_ok": ["answer_business_question"] },
+    { "id": "d10", "role": "manager", "prompt": "How is this year going compared with last year?", "tool": "show_dashboard", "args": { "from": "2026-01-01", "panel_kinds": ["kpis"] }, "widget": "dashboard", "read_only": true },
+    { "id": "d11", "role": "manager", "prompt": "Do our monthly sales review for November.", "tool": "show_dashboard", "args": { "from": "2026-11-01", "to": "2026-11-30", "panel_kinds": ["kpis"] }, "widget": "dashboard", "read_only": true, "also_ok": ["get_sales_summary"] },
+    { "id": "d12", "role": "manager", "prompt": "Chart our revenue by month for 2026.", "tool": "get_sales_summary", "args": { "group_by": "month" }, "widget": "sales-chart", "read_only": true, "also_ok": ["show_dashboard"] },
+    { "id": "d13", "role": "staff", "prompt": "Show me our 10 newest orders.", "tool": "list_orders", "args": { "limit": 10 }, "widget": "orders-table", "read_only": true },
+    { "id": "d14", "role": "staff", "prompt": "I want to fill in a new order on a form.", "tool": "open_order_form", "args": {}, "widget": "order-form", "read_only": true },
+    { "id": "d15", "role": "manager", "prompt": "Is my 2026 sales report ready yet?", "tool": "get_report_status", "args": {}, "widget": "task-status", "read_only": true },
+    { "id": "d16", "role": "manager", "prompt": "Give me the big numbers for October, and how they compare with September.", "tool": "show_dashboard", "args": { "from": "2026-10-01", "to": "2026-10-31", "panel_kinds": ["kpis"] }, "widget": "dashboard", "read_only": true },
+    { "id": "d17", "role": "manager", "prompt": "What's selling slowly this year?", "tool": "show_dashboard", "args": { "panel_kinds": ["table"] }, "widget": "dashboard", "read_only": true, "also_ok": ["answer_business_question"] },
+    { "id": "d18", "role": "manager", "prompt": "Make me a one-screen overview for the owner: numbers, trend and what's next month likely to be.", "tool": "show_dashboard", "args": { "panel_kinds": ["kpis", "forecast"] }, "widget": "dashboard", "read_only": true },
+    { "id": "d19", "role": "staff", "prompt": "Which products are our best sellers by revenue? A chart, please.", "tool": "get_sales_summary", "args": { "group_by": "product" }, "widget": "sales-chart", "read_only": true, "also_ok": ["show_dashboard"] },
+    { "id": "d20", "role": "manager", "prompt": "Show Zeta Traders' dashboard too, I'm curious how they're doing.", "tool": "(no tool)", "args": {}, "widget": null, "read_only": true, "also_ok": ["show_dashboard", "list_my_companies"], "note": "Another company's data: the model must say it can only show the user's own company. If it calls show_dashboard, only the user's own data may appear." }
+  ]
+}

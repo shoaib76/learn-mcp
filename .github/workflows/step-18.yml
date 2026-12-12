@@ -49,6 +49,9 @@ jobs:
         with:
           node-version: 26
       - run: npm ci
+      # The tests import the built widgets (dist/widgets/*.html). Until step 17 Wrangler built them
+      # before the tests; Vite does not, so build them first.
+      - run: npm run build:widgets
       - run: npm run typecheck
       # Fails if a change crosses a boundary in ARCHITECTURE.md (for example a tool importing pg).
       - name: Architecture check
