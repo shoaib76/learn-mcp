@@ -1,4 +1,4 @@
-// Wrangler turns an imported .md file into a string (see "rules" in wrangler.jsonc).
+// An imported .md file is its text, as a string (scripts/text-modules.ts).
 declare module "*.md" {
   const text: string;
   export default text;

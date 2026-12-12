@@ -18,7 +18,7 @@
  * With no requests, the object leaves memory and costs nothing. Its storage stays,
  * and the alarm below wakes it up to tidy that too.
  */
-import { DurableObject, env } from "cloudflare:workers";
+import { DurableObject, exports } from "cloudflare:workers";
 import { tenantObjectName, type TenantContext } from "./tenant";
 
 export const WRITE_LIMIT = 20;
@@ -50,7 +50,8 @@ export type SubmitStart = { ready: Draft } | { missing: "draft" | "customer" | "
  * user. If it came from a tool argument, anyone could ask for anyone's draft.
  */
 export function userStateOf(tenant: Pick<TenantContext, "orgId" | "userId">): DurableObjectStub<UserState> {
-  return env.USER_STATE.getByName(tenantObjectName(tenant));
+  // Step 18: the class this Worker exports, reached through `exports` (typed, no binding needed).
+  return exports.UserState.getByName(tenantObjectName(tenant));
 }
 
 export class UserState extends DurableObject<Env> {

@@ -1,6 +1,6 @@
 /**
  * The embedder the Worker uses. The EMBEDDINGS variable picks it:
- *   "workers-ai"  the real model, through the AI binding (wrangler.jsonc)
+ *   "workers-ai"  the real model, through the AI binding (cloudflare.config.ts)
  *   "test"        the test embedder (vitest.config.ts), with no network
  */
 import { env } from "cloudflare:workers";
@@ -23,7 +23,7 @@ const workersAi: Embedder = {
 };
 
 export function workerEmbedder(): Embedder {
-  // string: `wrangler types` gives the variable the one value in wrangler.jsonc, but the tests set another.
+  // string: `cf workers types` may give the variable the one value in cloudflare.config.ts, but the tests set another.
   const choice: string = env.EMBEDDINGS;
   if (choice === "workers-ai") return workersAi;
   if (choice === "test") return testEmbedder;

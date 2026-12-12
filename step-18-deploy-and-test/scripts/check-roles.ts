@@ -3,8 +3,9 @@
  * your Neon branch (the shared one and each dedicated one): it lists every way
  * the Worker's role could get around row-level security.
  *
- *   npm run db:check           step-18-dev branch
- *   npm run db:check:remote    step-18 branch
+ *   npm run db:check               step-18-dev branch
+ *   npm run db:check:staging       step-18-staging branch
+ *   npm run db:check:production    step-18 branch
  *
  * Run it after every migration. It ends with exit code 1 if anything is wrong.
  */

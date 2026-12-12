@@ -5,12 +5,12 @@
  *   their rows here, side by side, kept apart by row-level security.
  * - Each entry in DEDICATED_DATABASES is a database for ONE enterprise
  *   company ("dedicated" tier). The key is the Hyperdrive binding in
- *   wrangler.jsonc, the value is the Postgres database name on your Neon branch.
+ *   cloudflare.config.ts, the value is the Postgres database name on your Neon branch.
  *
  * This file imports nothing, so the Worker (src/tenant-router.ts) and the
  * Node.js scripts (migrations, seed, checks) read the same list. To add a
  * dedicated database: add it here, add its Hyperdrive binding to
- * wrangler.jsonc, then run the migrations (they create it on the branch).
+ * cloudflare.config.ts (and its IDs to stages.ts), then run the migrations (they create it on the branch).
  */
 export const SHARED_BINDING = "HYPERDRIVE";
 

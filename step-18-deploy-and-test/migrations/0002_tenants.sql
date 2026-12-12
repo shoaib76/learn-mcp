@@ -6,7 +6,7 @@
 -- must know WHERE a company's data is before it can open that database.
 -- resolveTenant (src/tenant.ts) reads it in the same query as the membership.
 --
--- database_binding is the name of a Hyperdrive binding in wrangler.jsonc,
+-- database_binding is the name of a Hyperdrive binding in cloudflare.config.ts,
 -- never a connection string, and the Worker accepts only names on its own
 -- list (src/tenant-databases.ts).
 CREATE TABLE tenants (

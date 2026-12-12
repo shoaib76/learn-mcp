@@ -4,8 +4,11 @@
  * (src/tenant-databases.ts). A dedicated database that does not exist yet is
  * created first.
  *
- *   npm run db:migrate          your step-18-dev branch (DATABASE_URL in .dev.vars)
- *   npm run db:migrate:remote   your step-18 branch (DEPLOY_DATABASE_URL), before you deploy
+ *   npm run db:migrate              your step-18-dev branch (DATABASE_URL in .dev.vars)
+ *   npm run db:migrate:staging      your step-18-staging branch (STAGING_DATABASE_URL), before a staging deploy
+ *   npm run db:migrate:production   your step-18 branch (DEPLOY_DATABASE_URL), before a production deploy
+ * Always staging first: a migration that fails there never reaches production. Write migrations that the
+ * version already running can live with (add a column first, use it later, drop old parts last).
  *
  * Every database gets the SAME numbered files, so the tools work the same on
  * all of them. Safe to run again: files that already ran are skipped.

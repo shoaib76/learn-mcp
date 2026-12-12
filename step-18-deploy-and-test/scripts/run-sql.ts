@@ -4,12 +4,12 @@
  *
  *   npm run db:sql -- scripts/anomalies.sql
  *
- * Add --remote to use the step-18 branch instead of the step-18-dev branch.
+ * Add --staging (step-18-staging branch) or --production (step-18 branch); with no flag, step-18-dev.
  * Add --enterprise to run it on the dedicated database (stockroom_enterprise)
  * instead of the shared one, for example to see where each company's orders went:
  *
- *   npm run db:sql -- scripts/where-is-the-data.sql --remote
- *   npm run db:sql -- scripts/where-is-the-data.sql --remote --enterprise
+ *   npm run db:sql -- scripts/where-is-the-data.sql --production
+ *   npm run db:sql -- scripts/where-is-the-data.sql --staging --enterprise
  */
 import { readFileSync } from "node:fs";
 import { DEDICATED_DATABASES } from "../src/tenant-databases.ts";

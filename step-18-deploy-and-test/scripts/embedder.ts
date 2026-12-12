@@ -3,7 +3,7 @@
  *   the real model, through Cloudflare's web API, with WORKERS_AI_API_TOKEN from .dev.vars
  *   the test embedder, with --test (or the environment variable EMBEDDINGS=test)
  *
- * The token is NOT named CLOUDFLARE_API_TOKEN on purpose: Wrangler would pick
+ * The token is NOT named CLOUDFLARE_API_TOKEN on purpose: cf would pick
  * that one up and use it for deploys too.
  */
 import { existsSync } from "node:fs";

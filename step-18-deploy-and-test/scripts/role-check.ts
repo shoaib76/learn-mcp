@@ -4,7 +4,7 @@
  * row-level security. An empty list means all is well.
  *
  * It runs in two places:
- *   npm run db:check (and db:check:remote)  against your Neon branches
+ *   npm run db:check (and db:check:staging, db:check:production)  against your Neon branches
  *   test/data-matrix.test.ts                against the test Postgres
  * so it imports nothing from Node.js: it only needs a way to run a query.
  */

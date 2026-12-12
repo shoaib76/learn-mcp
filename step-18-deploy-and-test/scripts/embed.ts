@@ -3,7 +3,8 @@
  * them, and embeds its product descriptions.
  *
  *   npm run embed -- you@example.com            for `npm run dev`: Neon step-18-dev branch
- *   npm run embed -- you@example.com --remote   for the deployed Worker: Neon step-18 branch
+ *   npm run embed -- you@example.com --staging      staging: Neon step-18-staging branch
+ *   npm run embed -- you@example.com --production   production: Neon step-18 branch
  *
  * Run `npm run db:seed` FIRST, so the company has products. Like the seed, it works
  * on every company where that person is an admin, in that company's own database.

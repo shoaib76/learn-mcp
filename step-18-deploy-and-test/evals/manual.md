@@ -1,5 +1,7 @@
 # Manual eval pass
 
+> **Note:** this file is step 17's result, copied into step 18 as it was. It was run against the step 17 server, so it names the "Stockroom step 17" connector. Step 18's cross-client test plan, run against staging and production, is in [`TEST-PLAN.md`](../TEST-PLAN.md).
+
 The same 30 prompts as `evals/prompts.json`, typed by hand into each app, because I have no Claude API credits (the [zero-cost way](../docs/quratulain-zero-cost-ai-workflow.md)). `npm run evals` is written and checks the same prompts automatically when a key is added.
 
 **How:** connect only the Stockroom step 17 connector. Send each prompt in a new chat, as John (manager, Claude) and Shoaib (ChatGPT). Write down the first tool the app used (Claude shows "Used Stockroom step 17: ...", ChatGPT shows the tool name when you open the call). For prompts that change data (p21 to p30), refuse or cancel any confirmation: only the choice of tool is graded. **Pass** = the expected tool (or one in Also OK) was used first, with the right arguments, and the expected screen appeared.

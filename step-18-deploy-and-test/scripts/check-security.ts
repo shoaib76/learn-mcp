@@ -14,7 +14,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const root = join(import.meta.dirname, "..");
-const SKIP = new Set(["node_modules", ".wrangler", "dist", ".git"]);
+const SKIP = new Set(["node_modules", ".wrangler", ".cloudflare", "dist", ".git"]);
 
 function files(dir: string, ext: RegExp): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -26,7 +26,7 @@ function files(dir: string, ext: RegExp): string[] {
 
 type Rule = { why: string; pattern: RegExp; where: string[] };
 const code = [...files(join(root, "src"), /\.tsx?$/), ...files(join(root, "widgets"), /\.tsx?$/), ...files(join(root, "scripts"), /\.ts$/)];
-const config = ["wrangler.jsonc", "package.json", ".dev.vars.example"].map((f) => join(root, f));
+const config = ["cloudflare.config.ts", "stages.ts", "vite.config.ts", "package.json", ".dev.vars.example"].map((f) => join(root, f));
 
 const rules: Rule[] = [
   {
@@ -35,7 +35,7 @@ const rules: Rule[] = [
     where: files(join(root, "widgets"), /\.tsx?$/),
   },
   {
-    why: "A secret is written into the code. Keep it in .dev.vars (local) or a Wrangler secret (Cloudflare).",
+    why: "A secret is written into the code. Keep it in .dev.vars (local) or a Worker secret (Cloudflare).",
     pattern: /postgres(ql)?:\/\/[^:\s"'`]+:[^@\s"'`$]+@|\bsk_(live|test)_[A-Za-z0-9]{10,}|\bnpg_[A-Za-z0-9]{8,}|["'`]?(BETTER_AUTH_SECRET|CONFIRM_KEY)["'`]?\s*[:=]\s*["'`]?(?!replace-|test-only-)[A-Za-z0-9+/=_-]{20,}/,
     where: [...code, ...config],
   },

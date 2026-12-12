@@ -3,8 +3,10 @@ import { vector } from "@electric-sql/pglite-pgvector";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 import { applyMigrations } from "./scripts/migrations.ts";
+import { textModules } from "./scripts/text-modules.ts";
 
-// Runs the tests inside the real Workers runtime (workerd), using this step's wrangler config.
+// Runs the tests inside the real Workers runtime (workerd), using this step's cloudflare.config.ts
+// (in mode "test", which stages.ts treats as development: nothing on Cloudflare is touched).
 export default defineConfig(async () => {
   // Read the SQL in migrations/ here (in Node.js), so test/setup.ts can apply it to the test D1.
   const migrations = await readD1Migrations("./migrations");
@@ -61,8 +63,10 @@ export default defineConfig(async () => {
 
   return {
     plugins: [
+      // .md and .html imports become strings, as in vite.config.ts.
+      textModules(),
       cloudflareTest({
-        wrangler: { configPath: "./wrangler.jsonc" },
+        config: true,
         // Never call the real Workers AI from a test: no network, no Cloudflare login, no cost.
         remoteBindings: false,
         miniflare: {

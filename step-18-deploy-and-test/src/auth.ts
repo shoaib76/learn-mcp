@@ -38,7 +38,7 @@ export const AUTH_BASE_PATH = "/api/auth";
 export type AuthSettings = {
   /** The D1 database (or, in the migration script, a local SQLite file). */
   database: BetterAuthOptions["database"];
-  /** A long random string that signs cookies and the sign-in links. Kept in .dev.vars and Wrangler secrets. */
+  /** A long random string that signs cookies and the sign-in links. Kept in .dev.vars and in each stage's Worker secrets. */
   secret: string;
   /** The Worker's public address, for example https://learn-mcp-step-18.<you>.workers.dev */
   baseURL: string;

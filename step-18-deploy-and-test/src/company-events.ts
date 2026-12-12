@@ -19,7 +19,7 @@
  * queue to send any events that were saved but not sent (the "sweep"), for example because the
  * queue could not be reached just after an order was saved.
  */
-import { DurableObject, env } from "cloudflare:workers";
+import { DurableObject, exports } from "cloudflare:workers";
 import type { EventName } from "./events";
 import { tenantObjectName, type TenantContext } from "./tenant";
 
@@ -51,7 +51,8 @@ export type Subscription = {
 export type Saved = { ok: true; expiresAt: number } | { ok: false; max: number };
 
 export function companyEventsOf(tenant: Pick<TenantContext, "orgId">): DurableObjectStub<CompanyEvents> {
-  return env.COMPANY_EVENTS.getByName(tenantObjectName({ orgId: tenant.orgId, userId: "" }, "company"));
+  // Step 18: the class this Worker exports, reached through `exports` (typed, no binding needed).
+  return exports.CompanyEvents.getByName(tenantObjectName({ orgId: tenant.orgId, userId: "" }, "company"));
 }
 
 export class CompanyEvents extends DurableObject<Env> {

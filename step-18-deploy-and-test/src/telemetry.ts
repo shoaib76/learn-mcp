@@ -2,7 +2,7 @@
  * Traces (step 17): named spans around the slow or risky parts of a request.
  *
  * Cloudflare already traces each request, each fetch and each binding call by itself
- * (observability.traces in wrangler.jsonc). These spans add OUR names on top, so a trace reads
+ * (observability.traces in cloudflare.config.ts). These spans add OUR names on top, so a trace reads
  * "tool list_orders > db.transaction > ..." instead of a list of anonymous calls:
  *   tool <name>          every tool call (guard.ts)
  *   method <name>        every events/... and tasks/... request (guard.ts)

@@ -19,7 +19,7 @@
  *    talked the model into.
  *
  * Both are sealed with createRequestStateCodec from MCP SDK v2: an HMAC-SHA256 signature with
- * CONFIRM_KEY (a Wrangler secret), an expiry of 10 minutes, and a check in constant time.
+ * CONFIRM_KEY (a Worker secret), an expiry of 10 minutes, and a check in constant time.
  * The codec only binds what WE give it, so here is exactly what is bound:
  *   - bind():   the company and the user of THIS request. A confirmation made for anyone else, or
  *               for another company of the same person, fails the check.

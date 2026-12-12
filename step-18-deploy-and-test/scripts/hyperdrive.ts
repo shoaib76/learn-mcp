@@ -1,32 +1,36 @@
 /**
- * `npm run hyperdrive:create`: makes this step's TWO Hyperdrive configurations
- * on Cloudflare, one per tenant database, so you never type or paste a password:
+ * Makes one stage's TWO Hyperdrive configurations on Cloudflare, one per tenant database, so you
+ * never type or paste a password:
  *
- *   learn-mcp-step-18             -> the shared database (neondb)             -> binding HYPERDRIVE
- *   learn-mcp-step-18-enterprise  -> the dedicated one (stockroom_enterprise) -> binding HYPERDRIVE_ENTERPRISE
+ *   npm run hyperdrive:create:staging      learn-mcp-step-18-staging(-enterprise)  from APP_STAGING_DATABASE_URL
+ *   npm run hyperdrive:create:production   learn-mcp-step-18(-enterprise)          from APP_DEPLOY_DATABASE_URL
  *
- * Each runs:
- *   wrangler hyperdrive create <name> --connection-string=<stockroom_app's address> --caching-disabled
+ * For each, the shared database (neondb) goes to the binding HYPERDRIVE and the dedicated one
+ * (stockroom_enterprise) to HYPERDRIVE_ENTERPRISE.
  *
- * - The address is stockroom_app's, on the step-18 branch (made by
- *   npm run db:app-role:remote), so the deployed Worker can never skip row-level security.
- * - --caching-disabled turns Hyperdrive's query cache OFF (book lesson 19.9).
- *   The cache remembers a SELECT's answer by its SQL text and parameters. It
- *   does not see app.tenant_id, which our transaction sets separately, so a
- *   cached answer for one company could be handed to another company that
- *   sends the same query. It would also show an old answer right after a write.
+ * - The address is stockroom_app's, on that stage's Neon branch (made by npm run db:app-role:<stage>),
+ *   so the deployed Worker can never skip row-level security.
+ * - Caching is OFF (book lesson 19.9). The cache remembers a SELECT's answer by its SQL text and
+ *   parameters. It does not see app.tenant_id, which our transaction sets separately, so a cached
+ *   answer for one company could be handed to another company that sends the same query.
  *
- * Copy each id it prints into wrangler.jsonc ("hyperdrive" -> the matching binding -> "id").
+ * Copy each id it prints into stages.ts (that stage -> hyperdrive -> shared / enterprise).
  *
- * Only one of them (for example after the first one already exists):
- *   npm run hyperdrive:create -- --only shared
- *   npm run hyperdrive:create -- --only enterprise
- * After a new stockroom_app password, update one with:
- *   npm run hyperdrive:create -- --update <id> --only shared
+ * Only one of them:            npm run hyperdrive:create:staging -- --only shared
+ * After a new stockroom_app password, update one:
+ *                              npm run hyperdrive:create:staging -- --update <id> --only shared
+ *
+ * The request holds the password, so it goes to cf as one JSON argument, with no shell, and is never
+ * printed. Run it in your own terminal.
  */
-import { spawnSync } from "node:child_process";
 import { DEDICATED_DATABASES } from "../src/tenant-databases.ts";
-import { devVar, onDatabase } from "./neon.ts";
+import { cf } from "./cf.ts";
+import { devVar, onDatabase, settings, stage } from "./neon.ts";
+
+if (stage === "development") {
+  console.error("Say which stage: npm run hyperdrive:create:staging or npm run hyperdrive:create:production");
+  process.exit(1);
+}
 
 const arg = (name: string) => {
   const index = process.argv.indexOf(name);
@@ -35,16 +39,16 @@ const arg = (name: string) => {
 const only = arg("--only");
 const id = arg("--update");
 if (process.argv.includes("--update") && (!id || !only)) {
-  console.error("To update, give the id and which one, for example: npm run hyperdrive:create -- --update 0123abcd... --only shared");
+  console.error("To update, give the id and which one, for example: npm run hyperdrive:create:staging -- --update 0123abcd... --only shared");
   process.exit(1);
 }
 
-const shared = devVar("APP_DEPLOY_DATABASE_URL");
+const shared = devVar(settings.neon.appVar);
 const configs = [
-  { key: "shared", name: "learn-mcp-step-18", binding: "HYPERDRIVE", url: shared },
+  { key: "shared", name: settings.worker, binding: "HYPERDRIVE", url: shared },
   ...Object.entries(DEDICATED_DATABASES).map(([binding, database]) => ({
     key: database.replace(/^stockroom_/, ""),
-    name: `learn-mcp-step-18-${database.replace(/^stockroom_/, "")}`,
+    name: `${settings.worker}-${database.replace(/^stockroom_/, "")}`,
     binding,
     url: onDatabase(shared, database),
   })),
@@ -55,11 +59,17 @@ if (configs.length === 0) {
 }
 
 for (const config of configs) {
-  const args = id
-    ? ["hyperdrive", "update", id, `--connection-string=${config.url}`, "--caching-disabled"]
-    : ["hyperdrive", "create", config.name, `--connection-string=${config.url}`, "--caching-disabled"];
-  console.log(`\n${id ? `Updating Hyperdrive ${id}` : `Creating Hyperdrive ${config.name}`} (caching off), for the binding ${config.binding}...`);
-  // Wrangler is started with Node directly (no shell), so the address is passed as it is and never printed.
-  const result = spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", ...args], { stdio: "inherit" });
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  const url = new URL(config.url);
+  const origin = {
+    scheme: "postgresql",
+    host: url.hostname,
+    port: Number(url.port || 5432),
+    database: decodeURIComponent(url.pathname.slice(1)),
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+  };
+  const body = JSON.stringify({ name: config.name, origin, caching: { disabled: true } });
+  console.log(`\n${id ? `Updating Hyperdrive ${id}` : `Creating Hyperdrive ${config.name}`} (${stage}, caching off), for the binding ${config.binding}...`);
+  cf(id ? ["hyperdrive", "edit", id, "--body", body] : ["hyperdrive", "create", "--body", body]);
 }
+console.log(`\nCopy each "id" above into stages.ts, under ${stage} -> hyperdrive.`);

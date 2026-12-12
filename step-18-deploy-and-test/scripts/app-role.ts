@@ -3,22 +3,23 @@
  * branch, and saves its connection string in .dev.vars. You never see the
  * password, and it is never in git.
  *
- *   npm run db:app-role          step-18-dev branch -> APP_DATABASE_URL        (used by npm run dev)
- *   npm run db:app-role:remote   step-18 branch     -> APP_DEPLOY_DATABASE_URL (used by npm run hyperdrive:create)
+ *   npm run db:app-role               step-18-dev branch     -> APP_DATABASE_URL         (used by npm run dev)
+ *   npm run db:app-role:staging       step-18-staging branch -> APP_STAGING_DATABASE_URL (used by hyperdrive:create:staging)
+ *   npm run db:app-role:production    step-18 branch         -> APP_DEPLOY_DATABASE_URL  (used by hyperdrive:create:production)
  *
  * Run the migrations first: migration 0006 creates the role (with no password).
  * A role belongs to the whole branch, not to one database, so the SAME
  * password works for the shared database and every dedicated one: only the
  * database name at the end of the address changes.
  * Running this again makes a NEW password, so the old one stops working:
- * after `db:app-role:remote`, update Hyperdrive too (see NOTES.md).
+ * after `db:app-role:staging` or `:production`, update that stage's Hyperdrive too (see NOTES.md).
  */
 import { randomBytes } from "node:crypto";
 import { CONNECTOR_ROLE } from "./role-check.ts";
 import { DEDICATED_DATABASES } from "../src/tenant-databases.ts";
-import { devVar, isRemote, onDatabase, saveDevVar, targetName, withConnection, withNeon } from "./neon.ts";
+import { devVar, onDatabase, saveDevVar, settings, targetName, withConnection, withNeon } from "./neon.ts";
 
-const target = isRemote ? "APP_DEPLOY_DATABASE_URL" : "APP_DATABASE_URL";
+const target = settings.neon.appVar;
 
 // 32 random bytes, as letters, digits, - and _ (about 256 bits: far above Neon's minimum).
 const password = randomBytes(32).toString("base64url");
@@ -38,7 +39,7 @@ await withNeon(async (db) => {
 // The same address as the owner's string, with the role's name and password.
 // Hyperdrive must reach Neon DIRECTLY, not through Neon's own pooler (the
 // "-pooler" host): Hyperdrive does the pooling.
-const url = new URL(devVar(isRemote ? "DEPLOY_DATABASE_URL" : "DATABASE_URL"));
+const url = new URL(devVar(settings.neon.ownerVar));
 url.username = CONNECTOR_ROLE;
 url.password = password;
 url.hostname = url.hostname.replace("-pooler.", ".");

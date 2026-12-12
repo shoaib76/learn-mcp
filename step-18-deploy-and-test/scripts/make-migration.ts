@@ -3,9 +3,11 @@
  *
  * Better Auth's CLI cannot reach D1, so we load the SAME settings as the
  * Worker (src/auth.ts) against an empty in-memory SQLite database, ask Better
- * Auth which tables it needs, and save that SQL. Wrangler then applies it:
- *   npm run auth:migrate:local    (your computer)
- *   npm run auth:migrate:remote   (Cloudflare)
+ * Auth which tables it needs, and save that SQL. The Cloudflare CLI then applies it
+ * (scripts/auth-migrate.ts):
+ *   npm run auth:migrate:local        (your computer)
+ *   npm run auth:migrate:staging      (staging's D1 on Cloudflare)
+ *   npm run auth:migrate:production   (production's D1 on Cloudflare)
  *
  * Run with: npm run auth:generate   (only needed again if you add an auth plugin)
  */

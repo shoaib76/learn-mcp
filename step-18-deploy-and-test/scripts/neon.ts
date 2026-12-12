@@ -2,10 +2,11 @@
  * Shared by the db:* scripts: opens a connection to your Neon branch from Node.js,
  * as the OWNER role (neondb_owner), the role that runs migrations.
  *
- * The connection strings are read from .dev.vars (never committed, never pasted in chat):
- *   DATABASE_URL         the owner, on your Neon `step-18-dev` branch (npm run dev and the plain scripts)
- *   DEPLOY_DATABASE_URL  the owner, on your Neon `step-18` branch (the deployed Worker's data),
- *                        picked when you add --remote to a script
+ * The connection strings are read from .dev.vars (never committed, never pasted in chat).
+ * Step 18: one per stage (stages.ts), picked by a flag on the script:
+ *   DATABASE_URL          the owner, on your Neon `step-18-dev` branch      (no flag: npm run dev)
+ *   STAGING_DATABASE_URL  the owner, on your Neon `step-18-staging` branch  (--staging)
+ *   DEPLOY_DATABASE_URL   the owner, on your Neon `step-18` branch          (--production, or --remote)
  *
  * The Worker itself never uses these: it connects as stockroom_app, through Hyperdrive.
  *
@@ -17,12 +18,20 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
 import { DEDICATED_DATABASES } from "../src/tenant-databases.ts";
+import { STAGES, stageFromArgs } from "../stages.ts";
 import type { MigrationDb } from "./migrations.ts";
 
-export const isRemote = process.argv.includes("--remote");
+/** Which stage this run is for: development (no flag), staging (--staging) or production (--production). */
+export const stage = stageFromArgs();
+export const settings = STAGES[stage];
+/** True for staging and production: the real resources on Cloudflare, not the local copies. */
+export const isRemote = stage !== "development";
 
 /** Which branch the script is about to touch, for the log. */
-export const targetName = isRemote ? "step-18 branch (DEPLOY_DATABASE_URL)" : "step-18-dev branch (DATABASE_URL)";
+export const targetName = `${stage}: Neon ${settings.neon.branch} branch (${settings.neon.ownerVar})`;
+
+/** The flag that picks this stage, to repeat in "next, run ..." hints. */
+export const stageFlag = stage === "development" ? "" : ` --${stage}`;
 
 /** Reads one value from .dev.vars, or stops with a clear message if it is missing. */
 export function devVar(name: string): string {
@@ -79,12 +88,12 @@ export async function withConnection<T>(
   }
 }
 
-/** The owner's address for this run: step-18-dev, or step-18 with --remote. */
+/** The owner's address for this run's stage. */
 export function ownerUrl(): string {
-  return devVar(isRemote ? "DEPLOY_DATABASE_URL" : "DATABASE_URL");
+  return devVar(settings.neon.ownerVar);
 }
 
-/** The owner connection to the SHARED database for this run: step-18-dev, or step-18 with --remote. */
+/** The owner connection to the SHARED database for this run's stage. */
 export function withNeon<T>(work: Parameters<typeof withConnection<T>>[1]): Promise<T> {
   return withConnection(ownerUrl(), work);
 }

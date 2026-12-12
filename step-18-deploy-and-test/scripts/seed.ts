@@ -2,7 +2,8 @@
  * Gives your own company the sample sales data, so your signed-in account sees it.
  *
  *   npm run db:seed -- you@example.com            for `npm run dev`: local sign-in database + Neon step-18-dev branch
- *   npm run db:seed -- you@example.com --remote   for the deployed Worker: Cloudflare D1 + Neon step-18 branch
+ *   npm run db:seed -- you@example.com --staging      staging: its D1 on Cloudflare + Neon step-18-staging branch
+ *   npm run db:seed -- you@example.com --production   production: its D1 on Cloudflare + Neon step-18 branch
  *
  * Sign up through Claude (or the local sign-in page) FIRST, so your account and company exist.
  * It copies the demo company's data into every company where you are the admin,
@@ -12,7 +13,7 @@
  */
 import { DEDICATED_DATABASES, isDedicatedBinding } from "../src/tenant-databases.ts";
 import { checkedEmail, d1Query } from "./d1.ts";
-import { isRemote, onDatabase, ownerUrl, targetName, withConnection } from "./neon.ts";
+import { isRemote, onDatabase, ownerUrl, settings, targetName, withConnection } from "./neon.ts";
 
 const email = checkedEmail(process.argv.slice(2).find((arg) => !arg.startsWith("--")));
 
@@ -24,7 +25,7 @@ const companies = d1Query<{ orgId: string; company: string; tier: string | null;
     WHERE lower(u.email) = '${email}' AND (m.role LIKE '%admin%' OR m.role LIKE '%owner%')`,
 );
 if (companies.length === 0) {
-  console.error(`No company found where ${email} is an admin. Sign up first (${isRemote ? "through Claude" : "at http://localhost:8787/sign-up"}), then run this again.`);
+  console.error(`No company found where ${email} is an admin. Sign up first (${isRemote ? `through Claude or ChatGPT, at ${settings.url}/mcp` : "at http://localhost:8787/sign-up"}), then run this again.`);
   process.exit(1);
 }
 

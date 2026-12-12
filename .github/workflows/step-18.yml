@@ -1,6 +1,19 @@
-# Checks step 18 on every push: the types, the architecture and security checks, the cross-tenant
-# suite, all the tests, and the retrieval question set.
-# It uses the test embedder, so it needs no Cloudflare or Neon account and no secrets.
+# Step 18: the release pipeline for learn-mcp-step-18.
+#
+#   every push        -> check: types, architecture and security checks, the cross-tenant suite,
+#                        all the tests, the retrieval question set, and a production build
+#   push to main      -> deploy-staging: build once for staging, deploy that build, smoke-test it
+#                     -> evals-staging: the step 17 eval set against staging (only when the
+#                        ANTHROPIC_API_KEY and EVAL_MCP_TOKEN_STAGING secrets exist; otherwise the manual
+#                        pass in evals/manual.md is the gate). A pass rate below 90% stops here.
+#                     -> deploy-production: waits for a person to approve (the "production"
+#                        environment has a required reviewer), then deploys and smoke-tests.
+#
+# The deploy jobs run only when the repository variable STEP18_DEPLOY is "true", so a fork without
+# Cloudflare secrets still gets a green check. Setup is in RELEASE.md ("One-time setup in GitHub").
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are ENVIRONMENT secrets (in "staging" and in
+# "production"), not repository secrets, so only a job in that environment can read them, and the
+# production one only after a person approves.
 name: step-18
 
 on:
@@ -8,17 +21,26 @@ on:
     paths: ["step-18-deploy-and-test/**", ".github/workflows/step-18.yml"]
   workflow_dispatch:
 
-# The job may read the code, and nothing else.
+# Every job may read the code, and nothing else.
 permissions:
   contents: read
+
+# Never two releases at once: a second push waits for the first to finish.
+concurrency:
+  group: step-18-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CF_SEND_TELEMETRY: "false"
+
+defaults:
+  run:
+    working-directory: step-18-deploy-and-test
 
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: step-18-deploy-and-test
     steps:
       - uses: actions/checkout@v5
         with:
@@ -40,3 +62,85 @@ jobs:
         run: npm test
       # Fails if a right rule drops out of the top three, or an off-topic question gets an answer.
       - run: npm run eval:retrieval:test
+      # Proves both modes still build, with no Cloudflare account and no secrets.
+      - name: Build staging and production (no upload)
+        run: |
+          npx cf build --mode staging
+          npx cf deploy --prebuilt --dry-run
+          npx cf build --mode live
+          npx cf deploy --prebuilt --dry-run
+
+  deploy-staging:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.STEP18_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: staging
+      url: https://learn-mcp-step-18-staging.shoaib76-mcp.workers.dev/mcp
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+      - run: npm ci
+      # Build once, then deploy exactly that build.
+      - run: npm run build:staging
+      - name: Deploy to staging
+        run: npx cf deploy --prebuilt --mode staging --message "CI ${{ github.sha }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test staging
+        run: npm run smoke
+
+  evals-staging:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+      - run: npm ci
+      - name: Eval set against staging (the release gate)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EVAL_MCP_TOKEN_STAGING: ${{ secrets.EVAL_MCP_TOKEN_STAGING }}
+          EVAL_MIN_PASS_RATE: "0.9"
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$EVAL_MCP_TOKEN_STAGING" ]; then
+            echo "::notice::No ANTHROPIC_API_KEY or EVAL_MCP_TOKEN_STAGING secret: run the manual eval pass (evals/manual.md) on staging before you approve production."
+            exit 0
+          fi
+          npm run evals
+
+  deploy-production:
+    needs: [deploy-staging, evals-staging]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The "production" environment has a required reviewer, so this job waits for a person's approval.
+    environment:
+      name: production
+      url: https://learn-mcp-step-18.shoaib76-mcp.workers.dev/mcp
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm run build:production
+      - name: Deploy to production
+        run: npx cf deploy --prebuilt --mode live --message "CI ${{ github.sha }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test production
+        run: npm run smoke:production

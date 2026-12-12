@@ -38,7 +38,7 @@ export async function handleQueue(batch: MessageBatch<unknown>, env: Env): Promi
       // Only the error's code goes in the log: its text could quote a customer's data.
       const code = (error as { code?: unknown } | null)?.code;
       console.error(JSON.stringify({ event: "import_message_error", code: typeof code === "string" ? code : "unknown", ...about }));
-      message.retry(); // after the retry_delay in wrangler.jsonc
+      message.retry(); // after the retryDelay in cloudflare.config.ts
     }
   }
 }
@@ -70,7 +70,7 @@ async function giveUp(env: Env, message: ImportMessage): Promise<string> {
 
 /**
  * Step 15: the events queue (event-queue.ts). A message that fails is tried again later, up to the
- * max_retries in wrangler.jsonc. After that it is dropped: the event itself is safe in Neon, and
+ * maxRetries in cloudflare.config.ts. After that it is dropped: the event itself is safe in Neon, and
  * the app can still read it with events/poll or list_recent_events.
  */
 async function handleEvents(batch: MessageBatch<unknown>): Promise<void> {

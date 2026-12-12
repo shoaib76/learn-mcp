@@ -3,7 +3,8 @@
  * router sends its queries to its own database instead of the shared one.
  *
  *   npm run tenant:dedicated -- admin@example.com            local sign-in database
- *   npm run tenant:dedicated -- admin@example.com --remote   the deployed Worker's D1
+ *   npm run tenant:dedicated -- admin@example.com --staging      staging's D1 on Cloudflare
+ *   npm run tenant:dedicated -- admin@example.com --production   production's D1 on Cloudflare
  *
  * It picks the company where that person is an admin. If they admin more than
  * one, add --company "<exact company name>".
@@ -15,7 +16,7 @@
  */
 import { DEDICATED_DATABASES } from "../src/tenant-databases.ts";
 import { checkedEmail, d1Query } from "./d1.ts";
-import { targetName, withNeon } from "./neon.ts";
+import { stageFlag, targetName, withNeon } from "./neon.ts";
 
 const BINDING = "HYPERDRIVE_ENTERPRISE" satisfies keyof typeof DEDICATED_DATABASES;
 
@@ -72,4 +73,4 @@ if (!/^[A-Za-z0-9_-]+$/.test(target.orgId)) {
 }
 d1Query(`INSERT INTO tenants (org_id, tier, database_binding) VALUES ('${target.orgId}', 'dedicated', '${BINDING}')`);
 console.log(`${target.company} is now on the dedicated tier: its data goes to ${DEDICATED_DATABASES[BINDING]} (binding ${BINDING}).`);
-console.log(`Next: npm run db:seed -- ${email}${process.argv.includes("--remote") ? " --remote" : ""}`);
+console.log(`Next: npm run db:seed -- ${email}${stageFlag}`);

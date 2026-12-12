@@ -1,6 +1,6 @@
 # Observability: where to look when something breaks
 
-The server is `learn-mcp-step-18`. Everything below is in the Cloudflare dashboard: **Workers & Pages**, then `learn-mcp-step-18`, then the **Observability** tab. It is switched on in `wrangler.jsonc` (`observability.logs` and `observability.traces`, both for every request).
+The server runs as two Workers: `learn-mcp-step-18-staging` (staging) and `learn-mcp-step-18` (production). Everything below is in the Cloudflare dashboard: **Workers & Pages**, then the Worker, then the **Observability** tab. The dashboard shows each Worker on its own, so pick the right one first: a problem found while testing is usually in staging, a problem a client reports is in production. It is switched on in `cloudflare.config.ts` (`observability.logs` and `observability.traces`, both for every request), for both stages.
 
 ## What the server records
 
@@ -24,7 +24,7 @@ The server is `learn-mcp-step-18`. Everything below is in the Cloudflare dashboa
 | "The app says the tool failed" | **Logs** | `event = audit` and `outcome = error`, then the `requestId` of that call |
 | "It is slow" | **Traces**, sorted by duration | open the slow trace: is the time in `db.transaction` (Neon or Hyperdrive), in a fetch, or in the tool itself? |
 | "Nothing happens after an import" | **Logs** for `tool = bulk_import_orders`, then `event = import_message` and `import_message_error` from the queue consumer; the queue's own page shows the backlog and the dead-letter queue | `queue.send` span in the trace of the import call |
-| "The report never finishes" | **Workflows**, `learn-mcp-step-18-sales-reports`: each run, its steps and its errors | `workflow.create` span in the trace of the call that started it |
+| "The report never finishes" | **Workflows**, `learn-mcp-step-18-staging-sales-reports` (staging) or `learn-mcp-step-18-sales-reports` (production): each run, its steps and its errors | `workflow.create` span in the trace of the call that started it |
 | "Many errors at once" | **Metrics** (error rate), then **Logs** grouped by `errorType` | `errorType` other than `tool_error` |
 | "Someone may be misusing it" | **Logs**, `event = audit`, grouped by `userId` or `orgId` | `outcome = refused` or `rate_limited` |
 | "Sign-in fails" | **Logs** for `/api/auth/...` requests (Cloudflare's own request lines) | status 401, 403 or 429 |
@@ -38,13 +38,13 @@ The server is `learn-mcp-step-18`. Everything below is in the Cloudflare dashboa
 ## Live tail while testing
 
 ```text
-npx wrangler tail learn-mcp-step-18 --format pretty
+npx cf observability tail --worker learn-mcp-step-18-staging
 ```
 
-Run it in the step folder. It shows every log line as it happens. Press Ctrl+C to stop.
+Run it in the step folder. It shows every log line as it happens. Press Ctrl+C to stop. For production, use `--worker learn-mcp-step-18` instead.
 
 ## Limits
 
 - Logs and traces are kept for a few days on the free plan, so this is for debugging, not a permanent audit archive.
-- Every request is logged and traced now (`head_sampling_rate: 1`). With real traffic, lower it in `wrangler.jsonc` to keep within the free limits.
+- Every request is logged and traced now (`headSamplingRate: 1`). With real traffic, lower it in `cloudflare.config.ts` to keep within the free limits.
 - A call refused by its input schema never reaches the guard, so it has no audit line; Cloudflare's request log still shows the request.

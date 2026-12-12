@@ -1,46 +1,53 @@
 # Copy this file to .dev.vars and put real values there.
 # .dev.vars is in .gitignore, so it is never committed. Never paste these values in chat.
 
+# ---- Secrets for `npm run dev` (your computer only) ----
 # A long random string that signs sign-in cookies and links.
 # Make one with Node.js (works in cmd and PowerShell). It uses strong, crypto-safe randomness:
 #   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-# On Cloudflare, set a DIFFERENT one with:  npx wrangler secret put BETTER_AUTH_SECRET
+# Staging and production each get their OWN, different values (never these): see
+# "Secrets per stage" in RELEASE.md (.dev.vars.staging and .dev.vars.production, also never committed).
 BETTER_AUTH_SECRET=replace-with-a-long-random-string
 
 # Step 16: the key that seals the confirmations destructive tools ask for (src/confirm.ts).
-# At least 32 bytes. Make it the same way as above, and set a DIFFERENT one on Cloudflare with:
-#   npx wrangler secret put CONFIRM_KEY
+# At least 32 bytes. Make it the same way as above.
 CONFIRM_KEY=replace-with-another-long-random-string
 
-# For `npm run dev` only: the local address. (wrangler.jsonc has the deployed one.)
+# For `npm run dev` only: the local address. (stages.ts has the staging and production ones.)
 BETTER_AUTH_URL=http://localhost:8787
 
 # Step 7: each Neon branch holds TWO databases: the shared one (neondb, in the
 # addresses below) and the dedicated one (stockroom_enterprise). You only give
 # the neondb addresses: the scripts swap in the other database name themselves.
+# Step 18: one Neon branch per stage (stages.ts): step-18-dev, step-18-staging and step-18.
 
 # ---- The OWNER role (neondb_owner): migrations and scripts only ----
 # Copy each from the Neon console: pick the branch, click Connect, role neondb_owner, Copy snippet.
 
-# Your `step-18-dev` branch. Used by npm run db:migrate, db:app-role, db:check, db:seed and db:sql.
+# Your `step-18-dev` branch. Used by the db:* scripts with no flag (npm run dev's data).
 DATABASE_URL=postgresql://neondb_owner:PASSWORD@HOST/neondb?sslmode=require
 
-# Your `step-18` branch: the deployed Worker's data. Used when a script gets --remote.
+# Your `step-18-staging` branch: staging's data. Used by the db:* scripts with --staging.
+STAGING_DATABASE_URL=postgresql://neondb_owner:PASSWORD@HOST/neondb?sslmode=require
+
+# Your `step-18` branch: production's data. Used by the db:* scripts with --production.
 DEPLOY_DATABASE_URL=postgresql://neondb_owner:PASSWORD@HOST/neondb?sslmode=require
 
 # ---- The CONNECTOR role (stockroom_app): what the Worker logs in as ----
-# Do not type these. `npm run db:app-role` and `npm run db:app-role:remote`
-# give the role a random password on each branch and write these two lines.
+# Do not type these. `npm run db:app-role`, `db:app-role:staging` and `db:app-role:production`
+# give the role a random password on each branch and write these lines.
 
-# step-18-dev, for `npm run dev` (scripts/dev.ts hands it to wrangler as the local Hyperdrive).
+# step-18-dev, for `npm run dev` (scripts/dev.ts hands it to cf dev as the local Hyperdrive).
 APP_DATABASE_URL=postgresql://stockroom_app:PASSWORD@HOST/neondb?sslmode=require
 
-# step-18, for `npm run hyperdrive:create`. The deployed Worker gets it from Hyperdrive, not from here.
+# step-18-staging and step-18, for `npm run hyperdrive:create:staging` and `:production`.
+# The deployed Workers get them from Hyperdrive, not from here.
+APP_STAGING_DATABASE_URL=postgresql://stockroom_app:PASSWORD@HOST/neondb?sslmode=require
 APP_DEPLOY_DATABASE_URL=postgresql://stockroom_app:PASSWORD@HOST/neondb?sslmode=require
 
 # ---- Workers AI: for `npm run embed` and `npm run eval:retrieval` only (step 8) ----
 # The deployed Worker does not need these: it uses its AI binding.
-# Not named CLOUDFLARE_API_TOKEN on purpose: Wrangler would use that one for deploys too.
+# Not named CLOUDFLARE_API_TOKEN on purpose: cf would use that one for deploys too.
 WORKERS_AI_ACCOUNT_ID=your-cloudflare-account-id
 # A custom API token with two permissions: Workers AI Read and Workers AI Edit.
 WORKERS_AI_API_TOKEN=replace-with-your-token
@@ -50,4 +57,12 @@ WORKERS_AI_API_TOKEN=replace-with-your-token
 ANTHROPIC_API_KEY=replace-with-your-key
 # An access token for the deployed server, for a TEST user: connect the MCP Inspector to the
 # deployed /mcp, sign in, and copy the access token it shows. It expires; never commit it.
-EVAL_MCP_TOKEN=replace-with-a-test-token
+# One per stage: a token is made for one stage's /mcp only.
+EVAL_MCP_TOKEN_STAGING=replace-with-a-test-token
+EVAL_MCP_TOKEN_PRODUCTION=replace-with-a-test-token
+
+# ---- Step 18: npm run smoke (optional) ----
+# The same kind of test-user token, for the stage you smoke-test. Without it, the smoke test
+# still checks the sign-in door; with it, it also lists the tools and makes one read call.
+SMOKE_MCP_TOKEN_STAGING=replace-with-a-test-token
+SMOKE_MCP_TOKEN_PRODUCTION=replace-with-a-test-token

@@ -5,8 +5,8 @@
  *
  *   npm run build:widgets
  *
- * You rarely need to run it: wrangler runs it before `npm run dev` and every
- * deploy ("build" in wrangler.jsonc), and `npm test` runs it first.
+ * You rarely need to run it: `npm run dev` (scripts/dev.ts), every build and
+ * deploy (the build scripts in package.json), and `npm test` run it first.
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
